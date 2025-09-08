@@ -14,7 +14,11 @@
     "https://chat.openai.com/*",
     "https://gemini.google.com/*",
     "https://bard.google.com/*",
-    "https://*.google.com/*"
+    "https://*.google.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.gstatic.com/*",
+    "https://lh3.googleusercontent.com/*",
+    "https://lh3.google.com/*"
   ],
   "background": {
     "service_worker": "src/background/background.js"

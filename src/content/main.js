@@ -1329,7 +1329,7 @@ class PreviewManager {
     `;
     
     header.innerHTML = `
-      <h2 style="margin: 0; color: #333; font-size: 20px;">🎨 AI Creation Share Card</h2>
+      <h2 style="margin: 0; color: #333; font-size: 20px;">🎨 Chimer Share Card</h2>
       <button onclick="this.closest('#ai-share-preview').remove(); document.getElementById('ai-share-overlay').remove();" 
               style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
     `;
@@ -1563,7 +1563,7 @@ class PreviewManager {
     `;
     
     const title = document.createElement('h2');
-    title.textContent = 'AI Creation Share Card';
+    title.textContent = 'Chimer Share Card';
     title.style.cssText = `margin: 0; color: #333; font-size: 18px;`;
     
     const closeBtn = document.createElement('button');
@@ -1795,13 +1795,13 @@ class PreviewManager {
     const platformMap = {
       'gemini': {
         name: 'Google Gemini',
-        url: 'gemini.google.com',
+        url: 'www.chimer.ai',
         favicon: favicon,
         colors: ['#217BFE', '#1485FC', '#548FFD', '#A190FF', '#BD99FE']
       },
       'chatgpt': {
         name: 'ChatGPT',
-        url: 'chatgpt.com',
+        url: 'www.chimer.ai',
         favicon: favicon,
         colors: ['#10A37F', '#10A37F']
       }
@@ -1809,7 +1809,7 @@ class PreviewManager {
     
     return platformMap[platform] || {
       name: 'AI Platform',
-      url: window.location.hostname,
+      url: 'www.chimer.ai',
       favicon: favicon,
       colors: ['#667eea', '#764ba2']
     };
@@ -1848,7 +1848,7 @@ class PreviewManager {
     // 布局参数（严格按照CSS设计规范）
     const layout = {
       // 主容器
-      cardBorder: { color: '#AF94FE', width: 1, radius: 12 },
+      cardBorder: { color: '#AF94FE', width: 1, radius: 20 },
       mainContainer: { x: 19, y: 25, width: 1162, height: 625, gap: 24 },
       
       // 左侧内容区域
@@ -2011,18 +2011,22 @@ class PreviewManager {
     ctx.textBaseline = 'top';
     ctx.fillText('✨ Creative Prompt', promptX + layout.promptArea.padding, promptY + layout.promptArea.padding);
     
-    // 提示词内容
+    // 提示词内容 - 自适应字号和间距
     if (data.prompt) {
-      ctx.fillStyle = '#333333';
-      ctx.font = '400 14px Inter, -apple-system, system-ui, sans-serif';
-      const promptTextY = promptY + layout.promptArea.padding + layout.promptTitle.height + layout.promptContent.gap;
       const maxWidth = layout.promptContent.width;
       const maxHeight = layout.promptText.height;
-      const lineHeight = 20;
+      const promptTextY = promptY + layout.promptArea.padding + layout.promptTitle.height + layout.promptContent.gap;
+      
+      // 自适应字号和行高计算
+      const { fontSize, lineHeight, spacing } = this.calculateAdaptiveTextSize(data.prompt, maxWidth, maxHeight, ctx);
+      
+      ctx.fillStyle = '#333333';
+      ctx.font = `400 ${fontSize}px Inter, -apple-system, system-ui, sans-serif`;
       
       const lines = this.wrapText(data.prompt, maxWidth, ctx);
       const maxLines = Math.floor(maxHeight / lineHeight);
       
+      // 提示词内容置顶显示，不再居中
       lines.slice(0, maxLines).forEach((line, index) => {
         ctx.fillText(line, promptX + layout.promptArea.padding, promptTextY + index * lineHeight);
       });
@@ -2053,7 +2057,11 @@ class PreviewManager {
     
     // === 右侧图片区域：参考图 + 箭头 + 生成图 ===
     const imageAreaX = leftX + layout.leftColumn.width + layout.mainContainer.gap;
-    const imageAreaY = leftY;
+    
+    // 计算垂直居中对齐 - 与左侧模块居中
+    const leftModuleHeight = layout.leftColumn.height;
+    const imageFrameHeight = layout.referenceFrame.height;
+    const imageAreaY = leftY + (leftModuleHeight - imageFrameHeight) / 2;
     
     // 检查是否有参考图
     const hasReferenceImages = data.referenceImages && data.referenceImages.length > 0;
@@ -2180,73 +2188,51 @@ class PreviewManager {
   
   // 内联图片加载方法（增强CORS处理）
   loadImageInline(src) {
-    return new Promise((resolve) => {
+    return new Promise(async (resolve) => {
       let resolved = false;
-      const self = this; // 保存this上下文
+      const self = this;
       
-      // 检测是否是Gemini平台的图片
+      // 检测是否是需要特殊处理的图片
       const isGeminiImage = src.includes('googleusercontent.com') || src.includes('gstatic.com');
+      const isExternalImage = src.startsWith('http') && !src.includes(window.location.hostname);
       
-      // 尝试不同的加载策略
-      const tryLoadWithCORS = (crossOriginMode, attempt = 1) => {
-        if (resolved) return;
-        
-        console.log(`[Chimer Share] Attempt ${attempt} to load image with crossOrigin: ${crossOriginMode}`);
-        const img = new Image();
-        
-        // 设置CORS模式
-        if (crossOriginMode !== null) {
-          img.crossOrigin = crossOriginMode;
-        }
-        
-        img.onload = () => {
-          if (!resolved) {
-            // 检查是否会污染canvas
-            const willTaintCanvas = !crossOriginMode && isGeminiImage;
-            
-            if (willTaintCanvas) {
-              console.log('[Chimer Share] Image loaded but will taint canvas, using optimized placeholder');
-              resolved = true;
-              // 对于会污染canvas的图片，使用优化的占位图
-              resolve(self.createOptimizedPlaceholder(src, img.width, img.height));
-            } else {
-              console.log('[Chimer Share] Successfully loaded image (canvas safe)');
-              resolved = true;
-              resolve(img);
-            }
-          }
-        };
-        
-        img.onerror = () => {
-          console.log(`[Chimer Share] Failed with crossOrigin=${crossOriginMode}:`, src);
+      // 如果是外部图片（特别是Gemini图片），优先使用background script获取
+      if (isExternalImage) {
+        try {
+          console.log('[Chimer Share] Trying background script fetch for:', src);
           
-          if (!resolved) {
-            // 尝试不同的策略，但对于Gemini图片，跳过会污染canvas的策略
-            if (crossOriginMode === 'anonymous' && attempt === 1) {
-              setTimeout(() => tryLoadWithCORS('use-credentials', 2), 100);
-            } else if (crossOriginMode === 'use-credentials' && attempt === 2) {
-              // 对于Gemini图片，直接使用占位图，不尝试无CORS加载
-              if (isGeminiImage) {
-                console.log('[Chimer Share] Gemini image CORS failed, using placeholder');
+          const response = await chrome.runtime.sendMessage({
+            action: 'fetch-image',
+            url: src
+          });
+          
+          if (response.success && response.dataUrl) {
+            console.log('[Chimer Share] Successfully fetched image via background script');
+            const img = new Image();
+            img.onload = () => {
+              if (!resolved) {
                 resolved = true;
-                resolve(self.createImagePlaceholder(src));
-              } else {
-                setTimeout(() => tryLoadWithCORS(null, 3), 100); // 其他图片可以尝试
+                resolve(img);
               }
-            } else if (attempt === 3) {
-              // 如果所有策略都失败，创建占位图
-              console.log('[Chimer Share] All CORS strategies failed, creating placeholder');
-              resolved = true;
-              resolve(self.createImagePlaceholder(src));
-            }
+            };
+            img.onerror = () => {
+              if (!resolved) {
+                console.log('[Chimer Share] Background fetched image failed to load, trying direct load');
+                self.tryDirectImageLoad(src, resolve, resolved);
+              }
+            };
+            img.src = response.dataUrl;
+            return;
+          } else {
+            console.log('[Chimer Share] Background script fetch failed:', response.error);
           }
-        };
-        
-        img.src = src;
-      };
+        } catch (error) {
+          console.log('[Chimer Share] Error with background script fetch:', error);
+        }
+      }
       
-      // 开始尝试加载
-      tryLoadWithCORS('anonymous', 1);
+      // 备用：直接加载
+      this.tryDirectImageLoad(src, resolve, resolved);
       
       // 超时处理
       setTimeout(() => {
@@ -2255,8 +2241,52 @@ class PreviewManager {
           resolved = true;
           resolve(self.createImagePlaceholder(src));
         }
-      }, 8000);
+      }, 10000);
     });
+  }
+  
+  // 直接图片加载方法
+  tryDirectImageLoad(src, resolve, resolved) {
+    const self = this;
+    
+    const tryLoadWithCORS = (crossOriginMode, attempt = 1) => {
+      if (resolved) return;
+      
+      console.log(`[Chimer Share] Direct load attempt ${attempt} with crossOrigin: ${crossOriginMode}`);
+      const img = new Image();
+      
+      if (crossOriginMode !== null) {
+        img.crossOrigin = crossOriginMode;
+      }
+      
+      img.onload = () => {
+        if (!resolved) {
+          console.log('[Chimer Share] Successfully loaded image directly');
+          resolved = true;
+          resolve(img);
+        }
+      };
+      
+      img.onerror = () => {
+        console.log(`[Chimer Share] Direct load failed with crossOrigin=${crossOriginMode}:`, src);
+        
+        if (!resolved) {
+          if (crossOriginMode === 'anonymous' && attempt === 1) {
+            setTimeout(() => tryLoadWithCORS('use-credentials', 2), 100);
+          } else if (crossOriginMode === 'use-credentials' && attempt === 2) {
+            setTimeout(() => tryLoadWithCORS(null, 3), 100);
+          } else if (attempt === 3) {
+            console.log('[Chimer Share] All direct load strategies failed, using placeholder');
+            resolved = true;
+            resolve(self.createImagePlaceholder(src));
+          }
+        }
+      };
+      
+      img.src = src;
+    };
+    
+    tryLoadWithCORS('anonymous', 1);
   }
   
   // 创建优化的占位图（显示原始尺寸信息）
@@ -2388,6 +2418,77 @@ class PreviewManager {
     return placeholderImg;
   }
   
+  // 计算自适应文本大小
+  calculateAdaptiveTextSize(text, maxWidth, maxHeight, ctx) {
+    // 基础设置
+    const baseFontSize = 14;
+    const baseLineHeight = 20;
+    const minFontSize = 10;
+    const maxFontSize = 16;
+    
+    // 根据文本长度调整字号
+    let fontSize = baseFontSize;
+    
+    if (text.length < 50) {
+      fontSize = Math.min(maxFontSize, baseFontSize + 2); // 短文本用大字号
+    } else if (text.length < 150) {
+      fontSize = baseFontSize; // 中等文本用标准字号
+    } else {
+      fontSize = Math.max(minFontSize, baseFontSize - 2); // 长文本用小字号
+    }
+    
+    // 计算对应的行高
+    const lineHeight = fontSize * 1.4; // 行高为字号的1.4倍
+    
+    // 测试是否能在可用空间内显示完整
+    ctx.save();
+    ctx.font = `400 ${fontSize}px Inter, -apple-system, system-ui, sans-serif`;
+    
+    const lines = this.wrapTextWithFont(text, maxWidth, ctx);
+    const requiredHeight = lines.length * lineHeight;
+    
+    // 如果需要的高度超过可用高度，适当减小字号
+    if (requiredHeight > maxHeight && fontSize > minFontSize) {
+      fontSize = Math.max(minFontSize, fontSize - 1);
+      const newLineHeight = fontSize * 1.4;
+      ctx.font = `400 ${fontSize}px Inter, -apple-system, system-ui, sans-serif`;
+    }
+    
+    ctx.restore();
+    
+    return {
+      fontSize,
+      lineHeight: fontSize * 1.4,
+      spacing: Math.max(2, Math.floor(fontSize * 0.15))
+    };
+  }
+  
+  // 基于特定字体的文本换行
+  wrapTextWithFont(text, maxWidth, ctx) {
+    const words = text.split(' ');
+    const lines = [];
+    let currentLine = words[0] || '';
+    
+    for (let i = 1; i < words.length; i++) {
+      const testLine = currentLine + ' ' + words[i];
+      const metrics = ctx.measureText(testLine);
+      const testWidth = metrics.width;
+      
+      if (testWidth > maxWidth && currentLine !== '') {
+        lines.push(currentLine);
+        currentLine = words[i];
+      } else {
+        currentLine = testLine;
+      }
+    }
+    
+    if (currentLine) {
+      lines.push(currentLine);
+    }
+    
+    return lines;
+  }
+
   // 文本换行方法
   wrapText(text, maxWidth, ctx) {
     const words = text.split(' ');
