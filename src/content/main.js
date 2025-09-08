@@ -1808,18 +1808,42 @@ class PreviewManager {
   
   // 内联模板引擎 - 适合AI生图分享的布局
   async generateCardWithInlineTemplate(data) {
-    console.log('[Chimer Share] Starting card generation with data:', data);
+    console.log('[Chimer Share] Starting professional card generation with data:', data);
     
-    // 根据内容动态计算画布高度
-    let estimatedHeight = 220; // 基础高度：标题+底部（增加底部空间给logo）
-    if (data.prompt) estimatedHeight += 120; // 提示词区域
-    if (data.referenceImages && data.referenceImages.length > 0) estimatedHeight += 220; // 参考图区域（增加高度以适应原比例）
-    if (data.images && data.images.length > 0) estimatedHeight += 280; // 生成图区域（增加高度以适应原比例）
+    // 专业设计规范：精确的1200x675布局
+    const scale = 3; // 3倍分辨率，确保超高清晰度
+    const displayWidth = 1200; // 卡片宽度  
+    const displayHeight = 675; // 卡片高度
     
-    // 高清设置：使用更高的DPI以匹配HighlightShare的质量
-    const scale = 3; // 3倍分辨率，获得超高清效果
-    const displayWidth = 900; // 显示宽度
-    const displayHeight = Math.max(600, estimatedHeight); // 显示高度
+    // 布局参数（严格按照CSS设计规范）
+    const layout = {
+      // 主容器
+      cardBorder: { color: '#AF94FE', width: 1, radius: 12 },
+      mainContainer: { x: 19, y: 25, width: 1162, height: 625, gap: 24 },
+      
+      // 左侧内容区域
+      leftColumn: { width: 246, height: 622 },
+      topSection: { width: 246, height: 473, gap: 26 },
+      
+      // Logo区域
+      logoArea: { width: 227, height: 40, gap: 17 },
+      logoBackground: { width: 40, height: 40, radius: 5.33, color: '#F8F9FA', padding: 4 },
+      logoIcon: { width: 32, height: 32, radius: 8 },
+      
+      // 提示词区域
+      promptArea: { width: 246, height: 407, radius: 8, color: '#F8F9FA', padding: 10 },
+      promptContent: { width: 225, height: 387, gap: 6 },
+      promptTitle: { height: 21 },
+      promptText: { height: 360 },
+      
+      // 品牌区域
+      brandArea: { width: 134, height: 31, radius: 8, color: '#F8F9FA', border: '#BD99FE', padding: 10 },
+      
+      // 右侧图片区域
+      imageArea: { width: 892, height: 625, gap: 4 },
+      imageFrame: { width: 426, height: 625, radius: 8, color: '#D9D9D9' },
+      arrow: { width: 32, height: 11, color: '#666666' }
+    };
     
     // 创建高分辨率画布
     const canvas = document.createElement('canvas');
@@ -1838,322 +1862,201 @@ class PreviewManager {
     // 启用高质量渲染选项
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    
-    // 绘制背景（注意：现在使用的是逻辑像素，不是物理像素）
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, displayWidth, displayHeight);
-    
-    // 设置字体抗锯齿
     ctx.textRendering = 'optimizeLegibility';
     
-    // 绘制标题（提高字体质量）
-    ctx.fillStyle = '#333333';
-    ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    // === 绘制白色背景 ===
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, displayWidth, displayHeight);
+    
+    // === 绘制卡片边框（品牌紫色边框）===
+    ctx.strokeStyle = layout.cardBorder.color;
+    ctx.lineWidth = layout.cardBorder.width;
+    ctx.beginPath();
+    ctx.roundRect(0.5, 0.5, displayWidth - 1, displayHeight - 1, layout.cardBorder.radius);
+    ctx.stroke();
+    
+    // === 左侧内容区域 ===
+    const leftX = layout.mainContainer.x;
+    const leftY = layout.mainContainer.y;
+    
+    // === Logo区域 ===
+    const logoX = leftX;
+    const logoY = leftY;
+    
+    // 绘制Logo背景
+    ctx.fillStyle = layout.logoBackground.color;
+    ctx.beginPath();
+    ctx.roundRect(logoX, logoY, layout.logoBackground.width, layout.logoBackground.height, layout.logoBackground.radius);
+    ctx.fill();
+    
+    // 绘制Gemini Logo（渐变色）
+    const logoIconX = logoX + layout.logoBackground.padding;
+    const logoIconY = logoY + layout.logoBackground.padding;
+    
+    // 创建Gemini渐变
+    const gradient = ctx.createLinearGradient(
+      logoIconX, logoIconY, 
+      logoIconX + layout.logoIcon.width, logoIconY + layout.logoIcon.height
+    );
+    gradient.addColorStop(0, '#217BFE');
+    gradient.addColorStop(0.3, '#1485FC');
+    gradient.addColorStop(0.5, '#548FFD');
+    gradient.addColorStop(0.7, '#A190FF');
+    gradient.addColorStop(1, '#BD99FE');
+    
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.roundRect(logoIconX, logoIconY, layout.logoIcon.width, layout.logoIcon.height, layout.logoIcon.radius);
+    ctx.fill();
+    
+    // Google Gemini 文字
+    ctx.fillStyle = '#000000';
+    ctx.font = '600 24px Inter, -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Google Gemini', logoX + layout.logoArea.width - 170, logoY + layout.logoBackground.height / 2);
+    
+    // === 提示词区域 ===
+    const promptX = leftX;
+    const promptY = logoY + layout.logoBackground.height + layout.topSection.gap;
+    
+    // 绘制提示词背景
+    ctx.fillStyle = layout.promptArea.color;
+    ctx.beginPath();
+    ctx.roundRect(promptX, promptY, layout.promptArea.width, layout.promptArea.height, layout.promptArea.radius);
+    ctx.fill();
+    
+    // 提示词标题
+    ctx.fillStyle = '#666666';
+    ctx.font = '600 14px Inter, -apple-system, system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('✨ 创作提示', promptX + layout.promptArea.padding, promptY + layout.promptArea.padding);
+    
+    // 提示词内容
+    if (data.prompt) {
+      ctx.fillStyle = '#333333';
+      ctx.font = '400 14px Inter, -apple-system, system-ui, sans-serif';
+      const promptTextY = promptY + layout.promptArea.padding + layout.promptTitle.height + layout.promptContent.gap;
+      const maxWidth = layout.promptContent.width;
+      const maxHeight = layout.promptText.height;
+      const lineHeight = 20;
+      
+      const lines = this.wrapText(data.prompt, maxWidth, ctx);
+      const maxLines = Math.floor(maxHeight / lineHeight);
+      
+      lines.slice(0, maxLines).forEach((line, index) => {
+        ctx.fillText(line, promptX + layout.promptArea.padding, promptTextY + index * lineHeight);
+      });
+    }
+    
+    // === 品牌区域 ===
+    const brandX = leftX;
+    const brandY = promptY + layout.promptArea.height + layout.topSection.gap;
+    
+    // 绘制品牌背景和边框
+    ctx.fillStyle = layout.brandArea.color;
+    ctx.beginPath();
+    ctx.roundRect(brandX, brandY, layout.brandArea.width, layout.brandArea.height, layout.brandArea.radius);
+    ctx.fill();
+    
+    ctx.strokeStyle = layout.brandArea.border;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(brandX + 0.5, brandY + 0.5, layout.brandArea.width - 1, layout.brandArea.height - 1, layout.brandArea.radius);
+    ctx.stroke();
+    
+    // 品牌文字
+    ctx.fillStyle = '#666666';
+    ctx.font = '500 12px Inter, -apple-system, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🎨 AI 创作分享卡片', displayWidth / 2, 50);
+    ctx.fillText('⚡ Chimer Share', brandX + layout.brandArea.width / 2, brandY + layout.brandArea.height / 2);
     
-    let currentY = 100;
+    // === 右侧图片区域 ===
+    const imageAreaX = leftX + layout.leftColumn.width + layout.mainContainer.gap;
+    const imageAreaY = leftY;
     
-    // 绘制参考图片区域（如果有）
-    if (data.referenceImages && data.referenceImages.length > 0) {
-      ctx.fillStyle = '#666666';
-      ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('📷 参考图片', 50, currentY);
-      currentY += 30;
-      
-      try {
-        // 绘制参考图片（保持原比例，不裁切）
-        const refImages = data.referenceImages.slice(0, 3); // 最多显示3张
-        const availableWidth = displayWidth - 100; // 留出边距
-        const spacing = 15;
-        
-        if (refImages.length > 0) {
-          const imageSizes = [];
-          
-          // 先加载所有图片并计算尺寸
-          for (const refImg of refImages) {
-            const img = await this.loadImageInline(refImg.src);
-            if (img) {
-              imageSizes.push({ img, originalWidth: img.width, originalHeight: img.height });
-            }
-          }
-          
-          if (imageSizes.length > 0) {
-            // 计算合适的显示尺寸：根据可用宽度和图片数量动态调整
-            const maxWidthPerImage = (availableWidth - (imageSizes.length - 1) * spacing) / imageSizes.length;
-            const targetHeight = 120; // 目标行高
-            
-            let totalWidth = 0;
-            const finalSizes = [];
-            
-            imageSizes.forEach(({ img, originalWidth, originalHeight }) => {
-              // 方案1：按高度统一缩放
-              let scale1 = targetHeight / originalHeight;
-              let width1 = originalWidth * scale1;
-              let height1 = targetHeight;
-              
-              // 方案2：按宽度限制缩放  
-              let scale2 = maxWidthPerImage / originalWidth;
-              let width2 = maxWidthPerImage;
-              let height2 = originalHeight * scale2;
-              
-              // 选择不超出限制的方案
-              let finalWidth, finalHeight;
-              if (width1 <= maxWidthPerImage) {
-                finalWidth = width1;
-                finalHeight = height1;
-              } else {
-                finalWidth = width2;
-                finalHeight = height2;
-              }
-              
-              finalSizes.push({ img, width: finalWidth, height: finalHeight });
-              totalWidth += finalWidth;
-            });
-            
-            totalWidth += (finalSizes.length - 1) * spacing;
-            const startX = (displayWidth - totalWidth) / 2;
-            let currentX = startX;
-            let maxHeightInRow = 0;
-            
-            // 绘制图片
-            finalSizes.forEach(({ img, width, height }) => {
-              ctx.drawImage(img, currentX, currentY, width, height);
-              currentX += width + spacing;
-              maxHeightInRow = Math.max(maxHeightInRow, height);
-            });
-            
-            currentY += maxHeightInRow + 30;
-          }
-        }
-      } catch (error) {
-        console.log('[Chimer Share] Error loading reference images:', error);
-      }
-    }
+    // 第一个图片框
+    const frame1X = imageAreaX;
+    const frame1Y = imageAreaY;
     
-    // 绘制提示词
-    if (data.prompt) {
-      ctx.fillStyle = '#f8f9fa';
-      const promptBoxHeight = 100;
-      ctx.fillRect(50, currentY - 10, displayWidth - 100, promptBoxHeight);
-      
-      ctx.fillStyle = '#666666';
-      ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('✨ 创作提示', 70, currentY + 15);
-      
-      ctx.fillStyle = '#333333';
-      ctx.font = '15px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-      
-      // 改进的文本换行
-      const lines = this.wrapText(data.prompt, displayWidth - 140, ctx);
-      let textY = currentY + 40;
-      
-      lines.slice(0, 3).forEach(line => { // 最多显示3行
-        ctx.fillText(line, 70, textY);
-        textY += 18;
-      });
-      
-      currentY += promptBoxHeight + 20;
-    }
+    ctx.fillStyle = layout.imageFrame.color;
+    ctx.beginPath();
+    ctx.roundRect(frame1X, frame1Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
+    ctx.fill();
     
-    // 绘制生成图片
+    // 第二个图片框
+    const frame2X = imageAreaX + layout.imageFrame.width + layout.imageArea.gap;
+    const frame2Y = imageAreaY;
+    
+    ctx.fillStyle = layout.imageFrame.color;
+    ctx.beginPath();
+    ctx.roundRect(frame2X, frame2Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
+    ctx.fill();
+    
+    // === 加载并绘制实际图片 ===
     if (data.images && data.images.length > 0) {
-      ctx.fillStyle = '#666666';
-      ctx.font = '600 16px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText('🎨 生成结果', 50, currentY);
-      currentY += 30;
-      
       try {
-        // 绘制生成图片（保持原比例，不裁切）
-        const genImages = data.images.slice(0, 2); // 最多显示2张
-        const availableWidth = displayWidth - 100; // 留出边距
-        const spacing = 20;
-        
-        if (genImages.length > 0) {
-          const imageSizes = [];
-          
-          // 先加载所有图片并计算尺寸
-          for (const genImg of genImages) {
-            const img = await this.loadImageInline(genImg.src);
-            if (img) {
-              imageSizes.push({ img, originalWidth: img.width, originalHeight: img.height });
-            }
+        // 处理第一张图片
+        if (data.images[0]) {
+          const img1 = await this.loadImageInline(data.images[0].src);
+          if (img1) {
+            this.drawImageInFrame(ctx, img1, frame1X, frame1Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
           }
-          
-          if (imageSizes.length > 0) {
-            // 生成图片通常更重要，给更多空间
-            const maxWidthPerImage = (availableWidth - (imageSizes.length - 1) * spacing) / imageSizes.length;
-            const targetHeight = 180; // 生成图目标高度更大
-            
-            let totalWidth = 0;
-            const finalSizes = [];
-            
-            imageSizes.forEach(({ img, originalWidth, originalHeight }) => {
-              // 方案1：按高度统一缩放
-              let scale1 = targetHeight / originalHeight;
-              let width1 = originalWidth * scale1;
-              let height1 = targetHeight;
-              
-              // 方案2：按宽度限制缩放  
-              let scale2 = maxWidthPerImage / originalWidth;
-              let width2 = maxWidthPerImage;
-              let height2 = originalHeight * scale2;
-              
-              // 选择不超出限制的方案
-              let finalWidth, finalHeight;
-              if (width1 <= maxWidthPerImage) {
-                finalWidth = width1;
-                finalHeight = height1;
-              } else {
-                finalWidth = width2;
-                finalHeight = height2;
-              }
-              
-              finalSizes.push({ img, width: finalWidth, height: finalHeight });
-              totalWidth += finalWidth;
-            });
-            
-            totalWidth += (finalSizes.length - 1) * spacing;
-            const startX = (displayWidth - totalWidth) / 2;
-            let currentX = startX;
-            let maxHeightInRow = 0;
-            
-            // 绘制图片
-            finalSizes.forEach(({ img, width, height }) => {
-              ctx.drawImage(img, currentX, currentY, width, height);
-              currentX += width + spacing;
-              maxHeightInRow = Math.max(maxHeightInRow, height);
-            });
-            
-            currentY += maxHeightInRow + 30;
+        }
+        
+        // 处理第二张图片
+        if (data.images[1]) {
+          const img2 = await this.loadImageInline(data.images[1].src);
+          if (img2) {
+            this.drawImageInFrame(ctx, img2, frame2X, frame2Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
           }
         }
       } catch (error) {
-        console.log('[Chimer Share] Error loading generated images:', error);
+        console.warn('[Chimer Share] Error loading images:', error);
       }
     }
     
-    // 绘制底部信息（增强版，包含平台logo）
-    const bottomY = displayHeight - 40;
-    
-    // 左侧：平台信息和logo
+    console.log('[Chimer Share] Professional card generation completed');
+    return canvas;
+  }
+  
+  // 在圆角框架内绘制图片
+  drawImageInFrame(ctx, img, x, y, width, height, radius) {
+    // 保存当前绘图状态
     ctx.save();
     
-    // 绘制平台logo背景
-    const logoSize = 24;
-    const logoX = 50;
-    const logoY = bottomY - logoSize/2;
+    // 创建圆角剪切路径
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.clip();
     
-    // 根据平台绘制不同的logo
-    if (data.platform === 'gemini') {
-      // Google Gemini logo - 使用渐变色圆形
-      const gradient = ctx.createLinearGradient(logoX, logoY, logoX + logoSize, logoY + logoSize);
-      gradient.addColorStop(0, '#4285f4');
-      gradient.addColorStop(0.5, '#ea4335');
-      gradient.addColorStop(1, '#fbbc04');
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(logoX + logoSize/2, logoY + logoSize/2, logoSize/2, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // 绘制Gemini图标
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('✦', logoX + logoSize/2, logoY + logoSize/2);
-      
-      // 平台文字
-      ctx.fillStyle = '#555555';
-      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText('Google Gemini', logoX + logoSize + 10, bottomY);
-      
-    } else if (data.platform === 'chatgpt') {
-      // ChatGPT logo - 绿色渐变圆形
-      const gradient = ctx.createLinearGradient(logoX, logoY, logoX + logoSize, logoY + logoSize);
-      gradient.addColorStop(0, '#74aa9c');
-      gradient.addColorStop(1, '#10a37f');
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(logoX + logoSize/2, logoY + logoSize/2, logoSize/2, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // 绘制ChatGPT图标
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('◉', logoX + logoSize/2, logoY + logoSize/2);
-      
-      // 平台文字
-      ctx.fillStyle = '#555555';
-      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText('ChatGPT', logoX + logoSize + 10, bottomY);
-      
+    // 计算图片在框架内的最佳显示方式（保持比例，填满框架）
+    const imgRatio = img.width / img.height;
+    const frameRatio = width / height;
+    
+    let drawWidth, drawHeight, drawX, drawY;
+    
+    if (imgRatio > frameRatio) {
+      // 图片更宽，以高度为准
+      drawHeight = height;
+      drawWidth = height * imgRatio;
+      drawX = x + (width - drawWidth) / 2;
+      drawY = y;
     } else {
-      // 默认AI平台logo
-      ctx.fillStyle = '#667eea';
-      ctx.beginPath();
-      ctx.arc(logoX + logoSize/2, logoY + logoSize/2, logoSize/2, 0, Math.PI * 2);
-      ctx.fill();
-      
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('AI', logoX + logoSize/2, logoY + logoSize/2);
-      
-      // 平台文字
-      ctx.fillStyle = '#555555';
-      ctx.font = '600 13px -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText('AI Platform', logoX + logoSize + 10, bottomY);
+      // 图片更高，以宽度为准
+      drawWidth = width;
+      drawHeight = width / imgRatio;
+      drawX = x;
+      drawY = y + (height - drawHeight) / 2;
     }
     
-    // 中间：Chimer Share品牌
-    ctx.fillStyle = '#999999';
-    ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
+    // 绘制图片
+    ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
     
-    // 添加分隔符和品牌信息
-    const centerX = displayWidth / 2;
-    ctx.fillText('•', centerX - 80, bottomY);
-    
-    // Chimer Share品牌标识（带渐变效果）
-    const brandGradient = ctx.createLinearGradient(centerX - 60, bottomY - 15, centerX + 60, bottomY);
-    brandGradient.addColorStop(0, '#667eea');
-    brandGradient.addColorStop(1, '#764ba2');
-    ctx.fillStyle = brandGradient;
-    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('⚡ Chimer Share', centerX, bottomY);
-    
-    ctx.fillStyle = '#999999';
-    ctx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.fillText('•', centerX + 80, bottomY);
-    
+    // 恢复绘图状态
     ctx.restore();
-    
-    // 右侧：日期
-    ctx.fillStyle = '#999999';
-    ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'alphabetic';
-    const date = new Date(data.timestamp || Date.now());
-    const dateStr = `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
-    ctx.fillText(dateStr, displayWidth - 50, bottomY);
-    
-    console.log('[Chimer Share] Canvas generated successfully - Physical:', canvas.width, 'x', canvas.height, 'Display:', displayWidth, 'x', displayHeight);
-    return canvas;
   }
   
   // 内联图片加载方法（增强CORS处理）
