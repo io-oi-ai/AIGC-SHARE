@@ -287,7 +287,7 @@ class ChimerShare {
     }
 
     // 3. 兜底：使用清理后的选中文本或默认文本
-    return cleanedSelection || '生成分享卡片';
+    return cleanedSelection || 'Generate Share Card';
   }
 
   // 判断是否像提示词
@@ -965,7 +965,7 @@ class ChimerShare {
     
     const fallbackData = {
       id: `fallback_${Date.now()}`,
-      prompt: this.cleanPromptText(data.selectionText || '生成分享卡片'),
+      prompt: this.cleanPromptText(data.selectionText || 'Generate Share Card'),
       response: '',
       images: data.srcUrl ? [{ 
         src: data.srcUrl, 
@@ -1107,7 +1107,7 @@ class PreviewManager {
       this.loadPreviewContent();
     } catch (error) {
       console.error('[Chimer Share] Error opening preview:', error);
-      this.showSimpleError('预览窗口创建失败：' + error.message);
+      this.showSimpleError('Preview window creation failed: ' + error.message);
     }
   }
 
@@ -1134,7 +1134,7 @@ class PreviewManager {
       <div style="margin-bottom: 16px;">${message}</div>
       <button onclick="this.parentElement.remove()" 
               style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer;">
-        关闭
+        Close
       </button>
     `;
     
@@ -1329,7 +1329,7 @@ class PreviewManager {
     `;
     
     header.innerHTML = `
-      <h2 style="margin: 0; color: #333; font-size: 20px;">🎨 AI创作分享卡片</h2>
+      <h2 style="margin: 0; color: #333; font-size: 20px;">🎨 AI Creation Share Card</h2>
       <button onclick="this.closest('#ai-share-preview').remove(); document.getElementById('ai-share-overlay').remove();" 
               style="background: none; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
     `;
@@ -1362,11 +1362,11 @@ class PreviewManager {
         </div>
       </div>
       <div style="margin-bottom: 16px;">
-        <label style="font-weight: bold; color: #666;">生成图片:</label>
+        <label style="font-weight: bold; color: #666;">Generated Images:</label>
         <div style="margin-top: 8px;">
           ${data.images && data.images.length > 0 ? 
             data.images.map(img => `<img src="${img.src}" style="max-width: 100px; max-height: 100px; object-fit: cover; margin-right: 8px; border-radius: 4px;">`).join('') :
-            '未检测到生成图片'
+            'No generated images detected'
           }
         </div>
       </div>
@@ -1403,11 +1403,11 @@ class PreviewManager {
       <div style="display: flex; gap: 12px;">
         <button onclick="this.disabled=true; this.textContent='已复制内容'; navigator.clipboard.writeText('${(data.prompt || '').replace(/'/g, "\\'")}');"
                 style="padding: 10px 20px; background: #6c757d; color: white; border: none; border-radius: 4px; cursor: pointer;">
-          复制提示词
+          Copy Prompt
         </button>
         <button onclick="window.open('chrome://extensions/', '_blank');"
                 style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 4px; cursor: pointer;">
-          管理扩展
+          Manage Extension
         </button>
       </div>
     `;
@@ -1519,7 +1519,7 @@ class PreviewManager {
       
     } catch (error) {
       console.error('[Chimer Share] Error generating card directly:', error);
-      this.showSimpleError('卡片生成失败：' + error.message);
+      this.showSimpleError('Card generation failed: ' + error.message);
     }
   }
   
@@ -1563,7 +1563,7 @@ class PreviewManager {
     `;
     
     const title = document.createElement('h2');
-    title.textContent = 'AI 创作分享卡片';
+    title.textContent = 'AI Creation Share Card';
     title.style.cssText = `margin: 0; color: #333; font-size: 18px;`;
     
     const closeBtn = document.createElement('button');
@@ -1587,7 +1587,7 @@ class PreviewManager {
       margin-bottom: 20px;
       font-size: 14px;
     `;
-    status.textContent = '正在生成分享卡片...';
+    status.textContent = 'Generating share card...';
     
     // 添加预览画布容器
     const canvasContainer = document.createElement('div');
@@ -1617,7 +1617,7 @@ class PreviewManager {
         <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
         <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
       </svg>
-      复制图片
+      Copy Image
     `;
     copyBtn.style.cssText = `
       padding: 10px 20px; border: 1px solid #ddd; background: white;
@@ -1633,7 +1633,7 @@ class PreviewManager {
         <polyline points="7 10 12 15 17 10"></polyline>
         <line x1="12" y1="15" x2="12" y2="3"></line>
       </svg>
-      下载图片
+      Download Image
     `;
     downloadBtn.style.cssText = `
       padding: 10px 20px; background: #007bff; color: white;
@@ -1693,7 +1693,7 @@ class PreviewManager {
         
         // 更新状态
         if (status) {
-          status.textContent = '卡片生成完成！可以复制或下载';
+          status.textContent = 'Card generation completed! You can copy or download';
           status.style.color = '#28a745';
         }
         
@@ -1708,7 +1708,7 @@ class PreviewManager {
       console.error('[Chimer Share] Canvas generation failed:', error);
       const status = document.getElementById('generation-status');
       if (status) {
-        status.textContent = '卡片生成失败，请重试';
+        status.textContent = 'Card generation failed, please try again';
         status.style.color = '#dc3545';
       }
     }
@@ -1730,12 +1730,12 @@ class PreviewManager {
           await navigator.clipboard.write([item]);
           
           // 显示成功提示
-          this.showToast('卡片已复制到剪贴板！');
+          this.showToast('Card copied to clipboard!');
         }
       });
     } catch (error) {
       console.error('[Chimer Share] Copy failed:', error);
-      this.showToast('复制失败，请重试', 'error');
+      this.showToast('Copy failed, please try again', 'error');
     }
   }
   
@@ -1754,10 +1754,10 @@ class PreviewManager {
       link.click();
       document.body.removeChild(link);
       
-      this.showToast('卡片下载开始！');
+      this.showToast('Card download started!');
     } catch (error) {
       console.error('[Chimer Share] Download failed:', error);
-      this.showToast('下载失败，请重试', 'error');
+      this.showToast('Download failed, please try again', 'error');
     }
   }
   
@@ -1787,6 +1787,52 @@ class PreviewManager {
     }, 3000);
   }
   
+  // 获取平台信息
+  getPlatformInfo(platform) {
+    // 获取当前网站的favicon
+    const favicon = document.querySelector('link[rel*="icon"]')?.href || '/favicon.ico';
+    
+    const platformMap = {
+      'gemini': {
+        name: 'Google Gemini',
+        url: 'gemini.google.com',
+        favicon: favicon,
+        colors: ['#217BFE', '#1485FC', '#548FFD', '#A190FF', '#BD99FE']
+      },
+      'chatgpt': {
+        name: 'ChatGPT',
+        url: 'chatgpt.com',
+        favicon: favicon,
+        colors: ['#10A37F', '#10A37F']
+      }
+    };
+    
+    return platformMap[platform] || {
+      name: 'AI Platform',
+      url: window.location.hostname,
+      favicon: favicon,
+      colors: ['#667eea', '#764ba2']
+    };
+  }
+
+  // 绘制SVG箭头（使用精确的SVG路径）
+  drawArrow(ctx, x, y, width, height, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    
+    // 创建SVG路径
+    const path = new Path2D("M20.2387 4.67661C21.7018 4.67661 23.1465 4.72144 24.5929 4.90173C25.2827 4.98773 27.1357 4.93737 27.538 5.49644C26.344 5.97203 25.0118 5.96944 23.8299 6.60444C23.3208 6.87792 22.6265 7.26226 22.5911 7.91553C22.5384 8.88651 23.3926 8.51317 24.0056 8.36836C25.3234 8.05699 26.7038 7.90777 28.0432 7.69759C29.0687 7.53669 31.5145 7.66865 31.9386 6.44356C32.3645 5.21351 30.4629 4.21546 29.6499 3.62385C28.332 2.665 27.0246 1.68732 25.6986 0.74101C25.3332 0.480219 24.6366 -0.149845 24.122 0.0326655C23.4034 0.287517 23.7343 0.944654 24.0504 1.39271C24.2545 1.68204 26.9983 4.29515 27.0041 4.29258C26.7828 4.39071 25.456 3.98174 25.2389 3.94079C24.3524 3.77353 23.4286 3.68018 22.5123 3.61156C20.1167 3.43218 17.6108 3.21275 15.2219 3.61175C14.1056 3.79817 13.3245 4.3019 12.3746 4.83264C11.4727 5.33659 10.5804 4.86071 9.55548 4.74242C7.43802 4.49798 5.26425 4.82998 3.28879 5.59898C1.93975 6.12409 -1.07698 7.75646 0.395292 9.60654C0.779631 10.0895 1.43601 10.369 1.32372 9.66225C1.24757 9.18309 0.880325 9.14739 1.02702 8.56938C1.13265 8.15312 1.4908 7.90005 1.82638 7.67818C3.49375 6.57584 5.99898 6.05213 7.95704 6.02418C8.70336 6.01352 10.1967 6.12097 10.8455 6.52344C11.4226 6.88143 11.1271 7.50089 11.3167 8.23709C11.8081 10.1457 14.2306 11.6804 16.2064 10.6899C19.0689 9.255 15.2026 6.47179 13.6993 5.85799C14.9728 4.42273 18.5504 4.67661 20.2387 4.67661ZM14.7257 9.48171C13.2152 9.41994 12.6688 8.54031 12.7116 7.17976C13.2165 7.41429 17.0581 9.48171 14.7257 9.48171C14.4666 9.47111 14.9311 9.48171 14.7257 9.48171Z");
+    
+    // 缩放和平移到指定位置
+    const scaleX = width / 32; // 原始宽度32
+    const scaleY = height / 11; // 原始高度11
+    ctx.translate(x, y);
+    ctx.scale(scaleX, scaleY);
+    
+    ctx.fill(path);
+    ctx.restore();
+  }
+
   // 内联模板引擎 - 适合AI生图分享的布局
   async generateCardWithInlineTemplate(data) {
     console.log('[Chimer Share] Starting professional card generation with data:', data);
@@ -1795,6 +1841,9 @@ class PreviewManager {
     const scale = 3; // 3倍分辨率，确保超高清晰度
     const displayWidth = 1200; // 卡片宽度  
     const displayHeight = 675; // 卡片高度
+    
+    // 获取平台信息
+    const platformInfo = this.getPlatformInfo(data.platform);
     
     // 布局参数（严格按照CSS设计规范）
     const layout = {
@@ -1820,10 +1869,11 @@ class PreviewManager {
       // 品牌区域
       brandArea: { width: 134, height: 31, radius: 8, color: '#F8F9FA', border: '#BD99FE', padding: 10 },
       
-      // 右侧图片区域
+      // 右侧图片区域 - 修改为支持参考图+箭头+生成图
       imageArea: { width: 892, height: 625, gap: 4 },
-      imageFrame: { width: 426, height: 625, radius: 8, color: '#D9D9D9' },
-      arrow: { width: 32, height: 11, color: '#666666' }
+      referenceFrame: { width: 426, height: 625, radius: 8, color: '#D9D9D9' }, // 与生成图同样大小
+      arrow: { width: 32, height: 11, x: 450, y: 307 }, // 箭头位置调整
+      generatedFrame: { width: 426, height: 625, radius: 8, color: '#D9D9D9' }
     };
     
     // 创建高分辨率画布
@@ -1845,11 +1895,17 @@ class PreviewManager {
     ctx.imageSmoothingQuality = 'high';
     ctx.textRendering = 'optimizeLegibility';
     
-    // === 绘制白色背景 ===
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, displayWidth, displayHeight);
+    // === 绘制卡片背景和边框 ===
+    // 透明背景
+    ctx.clearRect(0, 0, displayWidth, displayHeight);
     
-    // === 绘制卡片边框（品牌紫色边框）===
+    // 绘制白色圆角背景
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.roundRect(0, 0, displayWidth, displayHeight, layout.cardBorder.radius);
+    ctx.fill();
+    
+    // 绘制品牌紫色边框
     ctx.strokeStyle = layout.cardBorder.color;
     ctx.lineWidth = layout.cardBorder.width;
     ctx.beginPath();
@@ -1870,32 +1926,73 @@ class PreviewManager {
     ctx.roundRect(logoX, logoY, layout.logoBackground.width, layout.logoBackground.height, layout.logoBackground.radius);
     ctx.fill();
     
-    // 绘制Gemini Logo（渐变色）
+    // 绘制平台Logo（使用实际favicon）
     const logoIconX = logoX + layout.logoBackground.padding;
     const logoIconY = logoY + layout.logoBackground.padding;
     
-    // 创建Gemini渐变
-    const gradient = ctx.createLinearGradient(
-      logoIconX, logoIconY, 
-      logoIconX + layout.logoIcon.width, logoIconY + layout.logoIcon.height
-    );
-    gradient.addColorStop(0, '#217BFE');
-    gradient.addColorStop(0.3, '#1485FC');
-    gradient.addColorStop(0.5, '#548FFD');
-    gradient.addColorStop(0.7, '#A190FF');
-    gradient.addColorStop(1, '#BD99FE');
+    try {
+      // 尝试加载并绘制favicon
+      const faviconImg = await this.loadImageInline(platformInfo.favicon);
+      if (faviconImg) {
+        // 绘制白色背景
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(logoIconX, logoIconY, layout.logoIcon.width, layout.logoIcon.height, layout.logoIcon.radius);
+        ctx.fill();
+        
+        // 剪切到圆角区域
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(logoIconX, logoIconY, layout.logoIcon.width, layout.logoIcon.height, layout.logoIcon.radius);
+        ctx.clip();
+        
+        // 绘制favicon，保持比例居中
+        const imgSize = Math.min(layout.logoIcon.width - 4, layout.logoIcon.height - 4);
+        const imgX = logoIconX + (layout.logoIcon.width - imgSize) / 2;
+        const imgY = logoIconY + (layout.logoIcon.height - imgSize) / 2;
+        ctx.drawImage(faviconImg, imgX, imgY, imgSize, imgSize);
+        
+        ctx.restore();
+      } else {
+        // 降级：使用渐变色
+        const gradient = ctx.createLinearGradient(
+          logoIconX, logoIconY, 
+          logoIconX + layout.logoIcon.width, logoIconY + layout.logoIcon.height
+        );
+        platformInfo.colors.forEach((color, index) => {
+          const stop = platformInfo.colors.length > 1 ? index / (platformInfo.colors.length - 1) : 0;
+          gradient.addColorStop(stop, color);
+        });
+        
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.roundRect(logoIconX, logoIconY, layout.logoIcon.width, layout.logoIcon.height, layout.logoIcon.radius);
+        ctx.fill();
+      }
+    } catch (error) {
+      console.warn('[Chimer Share] Failed to load favicon, using gradient fallback:', error);
+      // 降级：使用渐变色
+      const gradient = ctx.createLinearGradient(
+        logoIconX, logoIconY, 
+        logoIconX + layout.logoIcon.width, logoIconY + layout.logoIcon.height
+      );
+      platformInfo.colors.forEach((color, index) => {
+        const stop = platformInfo.colors.length > 1 ? index / (platformInfo.colors.length - 1) : 0;
+        gradient.addColorStop(stop, color);
+      });
+      
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.roundRect(logoIconX, logoIconY, layout.logoIcon.width, layout.logoIcon.height, layout.logoIcon.radius);
+      ctx.fill();
+    }
     
-    ctx.fillStyle = gradient;
-    ctx.beginPath();
-    ctx.roundRect(logoIconX, logoIconY, layout.logoIcon.width, layout.logoIcon.height, layout.logoIcon.radius);
-    ctx.fill();
-    
-    // Google Gemini 文字
+    // 平台名称文字
     ctx.fillStyle = '#000000';
     ctx.font = '600 24px Inter, -apple-system, system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('Google Gemini', logoX + layout.logoArea.width - 170, logoY + layout.logoBackground.height / 2);
+    ctx.fillText(platformInfo.name, logoX + layout.logoArea.width - 170, logoY + layout.logoBackground.height / 2);
     
     // === 提示词区域 ===
     const promptX = leftX;
@@ -1907,12 +2004,12 @@ class PreviewManager {
     ctx.roundRect(promptX, promptY, layout.promptArea.width, layout.promptArea.height, layout.promptArea.radius);
     ctx.fill();
     
-    // 提示词标题
+    // 提示词标题（英文）
     ctx.fillStyle = '#666666';
     ctx.font = '600 14px Inter, -apple-system, system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillText('✨ 创作提示', promptX + layout.promptArea.padding, promptY + layout.promptArea.padding);
+    ctx.fillText('✨ Creative Prompt', promptX + layout.promptArea.padding, promptY + layout.promptArea.padding);
     
     // 提示词内容
     if (data.prompt) {
@@ -1931,7 +2028,7 @@ class PreviewManager {
       });
     }
     
-    // === 品牌区域 ===
+    // === 品牌区域（显示网址）===
     const brandX = leftX;
     const brandY = promptY + layout.promptArea.height + layout.topSection.gap;
     
@@ -1947,55 +2044,86 @@ class PreviewManager {
     ctx.roundRect(brandX + 0.5, brandY + 0.5, layout.brandArea.width - 1, layout.brandArea.height - 1, layout.brandArea.radius);
     ctx.stroke();
     
-    // 品牌文字
+    // 显示平台网址
     ctx.fillStyle = '#666666';
     ctx.font = '500 12px Inter, -apple-system, system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('⚡ Chimer Share', brandX + layout.brandArea.width / 2, brandY + layout.brandArea.height / 2);
+    ctx.fillText(platformInfo.url, brandX + layout.brandArea.width / 2, brandY + layout.brandArea.height / 2);
     
-    // === 右侧图片区域 ===
+    // === 右侧图片区域：参考图 + 箭头 + 生成图 ===
     const imageAreaX = leftX + layout.leftColumn.width + layout.mainContainer.gap;
     const imageAreaY = leftY;
     
-    // 第一个图片框
-    const frame1X = imageAreaX;
-    const frame1Y = imageAreaY;
+    // 检查是否有参考图
+    const hasReferenceImages = data.referenceImages && data.referenceImages.length > 0;
+    const hasGeneratedImages = data.images && data.images.length > 0;
     
-    ctx.fillStyle = layout.imageFrame.color;
-    ctx.beginPath();
-    ctx.roundRect(frame1X, frame1Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
-    ctx.fill();
-    
-    // 第二个图片框
-    const frame2X = imageAreaX + layout.imageFrame.width + layout.imageArea.gap;
-    const frame2Y = imageAreaY;
-    
-    ctx.fillStyle = layout.imageFrame.color;
-    ctx.beginPath();
-    ctx.roundRect(frame2X, frame2Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
-    ctx.fill();
-    
-    // === 加载并绘制实际图片 ===
-    if (data.images && data.images.length > 0) {
+    if (hasReferenceImages) {
+      // 参考图框架
+      const refFrameX = imageAreaX;
+      const refFrameY = imageAreaY;
+      
+      ctx.fillStyle = layout.referenceFrame.color;
+      ctx.beginPath();
+      ctx.roundRect(refFrameX, refFrameY, layout.referenceFrame.width, layout.referenceFrame.height, layout.referenceFrame.radius);
+      ctx.fill();
+      
+      // 绘制参考图
       try {
-        // 处理第一张图片
-        if (data.images[0]) {
-          const img1 = await this.loadImageInline(data.images[0].src);
-          if (img1) {
-            this.drawImageInFrame(ctx, img1, frame1X, frame1Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
-          }
-        }
-        
-        // 处理第二张图片
-        if (data.images[1]) {
-          const img2 = await this.loadImageInline(data.images[1].src);
-          if (img2) {
-            this.drawImageInFrame(ctx, img2, frame2X, frame2Y, layout.imageFrame.width, layout.imageFrame.height, layout.imageFrame.radius);
-          }
+        const refImg = await this.loadImageInline(data.referenceImages[0].src);
+        if (refImg) {
+          this.drawImageWithBackground(ctx, refImg, refFrameX, refFrameY, layout.referenceFrame.width, layout.referenceFrame.height, layout.referenceFrame.radius);
         }
       } catch (error) {
-        console.warn('[Chimer Share] Error loading images:', error);
+        console.warn('[Chimer Share] Error loading reference image:', error);
+      }
+      
+      // 箭头（两个图片框架之间）
+      if (hasGeneratedImages) {
+        const arrowX = imageAreaX + layout.referenceFrame.width + 12;
+        const arrowY = imageAreaY + (layout.referenceFrame.height - layout.arrow.height) / 2;
+        this.drawArrow(ctx, arrowX, arrowY, layout.arrow.width, layout.arrow.height, '#666666');
+      }
+      
+      // 生成图框架（位置调整为右侧）
+      if (hasGeneratedImages) {
+        const genFrameX = imageAreaX + layout.referenceFrame.width + layout.arrow.width + 24;
+        const genFrameY = imageAreaY;
+        
+        ctx.fillStyle = layout.generatedFrame.color;
+        ctx.beginPath();
+        ctx.roundRect(genFrameX, genFrameY, layout.generatedFrame.width, layout.generatedFrame.height, layout.generatedFrame.radius);
+        ctx.fill();
+        
+        // 绘制生成图
+        try {
+          const genImg = await this.loadImageInline(data.images[0].src);
+          if (genImg) {
+            this.drawImageWithBackground(ctx, genImg, genFrameX, genFrameY, layout.generatedFrame.width, layout.generatedFrame.height, layout.generatedFrame.radius);
+          }
+        } catch (error) {
+          console.warn('[Chimer Share] Error loading generated image:', error);
+        }
+      }
+    } else if (hasGeneratedImages) {
+      // 只有生成图时，居中显示
+      const genFrameX = imageAreaX + (layout.imageArea.width - layout.generatedFrame.width) / 2;
+      const genFrameY = imageAreaY;
+      
+      ctx.fillStyle = layout.generatedFrame.color;
+      ctx.beginPath();
+      ctx.roundRect(genFrameX, genFrameY, layout.generatedFrame.width, layout.generatedFrame.height, layout.generatedFrame.radius);
+      ctx.fill();
+      
+      // 绘制生成图
+      try {
+        const genImg = await this.loadImageInline(data.images[0].src);
+        if (genImg) {
+          this.drawImageWithBackground(ctx, genImg, genFrameX, genFrameY, layout.generatedFrame.width, layout.generatedFrame.height, layout.generatedFrame.radius);
+        }
+      } catch (error) {
+        console.warn('[Chimer Share] Error loading generated image:', error);
       }
     }
     
@@ -2003,8 +2131,8 @@ class PreviewManager {
     return canvas;
   }
   
-  // 在圆角框架内绘制图片
-  drawImageInFrame(ctx, img, x, y, width, height, radius) {
+  // 在圆角框架内绘制图片（保持原尺寸，背景填充）
+  drawImageWithBackground(ctx, img, x, y, width, height, radius) {
     // 保存当前绘图状态
     ctx.save();
     
@@ -2013,24 +2141,29 @@ class PreviewManager {
     ctx.roundRect(x, y, width, height, radius);
     ctx.clip();
     
-    // 计算图片在框架内的最佳显示方式（保持比例，填满框架）
+    // 填充背景色
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y, width, height);
+    
+    // 计算图片显示尺寸（保持原比例，适应框架）
     const imgRatio = img.width / img.height;
     const frameRatio = width / height;
     
     let drawWidth, drawHeight, drawX, drawY;
     
+    // 保持图片原比例，不裁切，居中显示
     if (imgRatio > frameRatio) {
-      // 图片更宽，以高度为准
-      drawHeight = height;
-      drawWidth = height * imgRatio;
-      drawX = x + (width - drawWidth) / 2;
-      drawY = y;
-    } else {
-      // 图片更高，以宽度为准
+      // 图片更宽，以宽度为准
       drawWidth = width;
       drawHeight = width / imgRatio;
       drawX = x;
       drawY = y + (height - drawHeight) / 2;
+    } else {
+      // 图片更高，以高度为准
+      drawHeight = height;
+      drawWidth = height * imgRatio;
+      drawX = x + (width - drawWidth) / 2;
+      drawY = y;
     }
     
     // 绘制图片
@@ -2038,6 +2171,11 @@ class PreviewManager {
     
     // 恢复绘图状态
     ctx.restore();
+  }
+
+  // 在圆角框架内绘制图片（旧方法，保持兼容）
+  drawImageInFrame(ctx, img, x, y, width, height, radius) {
+    return this.drawImageWithBackground(ctx, img, x, y, width, height, radius);
   }
   
   // 内联图片加载方法（增强CORS处理）
