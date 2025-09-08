@@ -269,12 +269,7 @@ class ChatGPTDetector {
     // 缓存对话数据
     this.contentCache.set(conversation.id, conversation);
 
-    // 为每个生成的图片添加悬浮按钮
-    conversation.images.forEach(image => {
-      if (image.element) {
-        window.floatingButton?.attachToImage(image.element, conversation);
-      }
-    });
+    // 悬浮按钮已移除，现在只通过右键菜单提供功能
   }
 
   // 去重对话

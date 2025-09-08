@@ -33,9 +33,6 @@
         "src/utils/dom-helper.js",
         "src/content/detector.js",
         "src/content/gemini-detector.js",
-        "src/content/floating-button.js",
-        "src/content/selector.js",
-        "src/content/native-integration.js",
         "src/content/main.js"
       ],
       "css": [

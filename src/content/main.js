@@ -80,26 +80,7 @@ class ChimerShare {
       console.log('[Chimer Share] Gemini Detector initialized');
     }
     
-    // 初始化悬浮按钮
-    if (window.floatingButton) {
-      window.floatingButton.init();
-      this.modules.floatingButton = window.floatingButton;
-      console.log('[Chimer Share] Floating button initialized');
-    }
-    
-    // 初始化选择处理器
-    if (window.selectionHandler) {
-      window.selectionHandler.init();
-      this.modules.selectionHandler = window.selectionHandler;
-      console.log('[Chimer Share] Selection handler initialized');
-    }
-
-    // 初始化原生UI集成
-    if (window.NativeIntegration) {
-      this.modules.nativeIntegration = new window.NativeIntegration(this.platform);
-      this.modules.nativeIntegration.init();
-      console.log('[Chimer Share] Native integration initialized');
-    }
+    // 悬浮按钮和选择处理器已移除，只保留右键菜单功能
   }
 
   // 初始化预览管理器
