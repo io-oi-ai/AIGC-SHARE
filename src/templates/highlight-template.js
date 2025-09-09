@@ -49,7 +49,7 @@ window.HighlightTemplate = {
         <div class="card-footer">
           <div class="powered-by">
             <span class="chimer-logo">⚡</span>
-            <span>Powered by Chimer Share</span>
+            <span>Powered by Creamoda</span>
           </div>
           <div class="theme-toggle" onclick="this.parentElement.parentElement.setAttribute('data-theme', this.parentElement.parentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light')">
             🌙

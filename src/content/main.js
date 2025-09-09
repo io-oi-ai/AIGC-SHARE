@@ -2677,13 +2677,13 @@ class PreviewManager {
     const platformMap = {
       'gemini': {
         name: 'Google Gemini',
-        url: 'www.chimer.ai',
+        url: 'creamoda.ai',
         favicon: favicon,
         colors: ['#217BFE', '#1485FC', '#548FFD', '#A190FF', '#BD99FE']
       },
       'chatgpt': {
         name: 'ChatGPT',
-        url: 'www.chimer.ai',
+        url: 'creamoda.ai',
         favicon: favicon,
         colors: ['#10A37F', '#10A37F']
       }
