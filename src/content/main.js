@@ -1069,6 +1069,17 @@ class ChimerShare {
       while (container && container !== document.body && searchDepth < 10) {
         console.log(`[AI Art Share Card] Checking container at depth ${searchDepth}:`, container.tagName, container.className);
         
+        // Gemini特别处理：如果发现容器中有多张图但选择范围内只有一张，扩展容器范围
+        if (this.platform === 'gemini' && container.classList && container.classList.contains('conversation-container')) {
+          const allImages = container.querySelectorAll('img');
+          const validImages = Array.from(allImages).filter(img => this.isValidContentImage(img));
+          
+          if (validImages.length >= 2) {
+            console.log(`[AI Art Share Card] Gemini: Found conversation container with ${validImages.length} valid images`);
+            break; // 使用这个容器，它包含了参考图和生成图
+          }
+        }
+        
         if (container.classList && (
           container.classList.contains('message') ||
           container.classList.contains('conversation-turn') ||
@@ -1170,6 +1181,19 @@ class ChimerShare {
         }
       });
       
+      // 方法3: Gemini特殊处理 - 如果只找到一张图但容器有多张，尝试智能包含所有图片
+      if (this.platform === 'gemini' && images.size === 1 && containerImages.length >= 2) {
+        console.log('[AI Art Share Card] Gemini: Only 1 image in selection but container has', containerImages.length, 'images. Applying smart inclusion...');
+        
+        // 在同一个对话容器中，通常第一张是参考图，后面是生成图
+        containerImages.forEach((img, index) => {
+          if (this.isValidContentImage(img) && !images.has(img.src)) {
+            images.set(img.src, img);
+            console.log(`[AI Art Share Card] Gemini smart inclusion: Image ${index + 1} added - ${img.src.substring(0, 60)}`);
+          }
+        });
+      }
+      
       const resultImages = Array.from(images.values());
       
       console.log(`[AI Art Share Card] Final selection: ${resultImages.length} images found`);
@@ -1177,13 +1201,29 @@ class ChimerShare {
         console.log(`  ${index + 1}. ${img.src.substring(0, 80)}`);
       });
       
-      return resultImages;
+      return resultImages.length > 0 ? resultImages : this.getFallbackImagesFromContainer(container, 5);
       
     } catch (error) {
       console.warn('[AI Art Share Card] Error extracting images from selection:', error);
       
       // 降级处理：使用更安全的方法
       return this.getFallbackImagesFromContainer(container, 8); // 最多8张
+    }
+    
+    // 最后检查：如果是Gemini且结果为空，强制包含容器中的所有有效图片
+    if (this.platform === 'gemini' && resultImages.length === 0) {
+      console.log('[AI Art Share Card] Gemini fallback: No images found in selection, using all container images');
+      const containerImages = container.querySelectorAll('img');
+      const fallbackImages = [];
+      
+      containerImages.forEach((img, index) => {
+        if (this.isValidContentImage(img)) {
+          fallbackImages.push(img);
+          console.log(`[AI Art Share Card] Gemini fallback: Including image ${index + 1} - ${img.src.substring(0, 60)}`);
+        }
+      });
+      
+      return fallbackImages;
     }
   }
   
@@ -1431,7 +1471,20 @@ class ChimerShare {
     console.log(`[AI Art Share Card] Image position: ${imgIndex + 1}/${totalImages}`);
     
     // 综合判断逻辑
-    // 如果只有两张图，第一张通常是参考图，第二张是生成图
+    // Gemini特殊处理：在Gemini中，通常第一张是参考图，后面的是生成图
+    if (this.platform === 'gemini') {
+      if (totalImages >= 2) {
+        if (imgIndex === 0) {
+          console.log('[AI Art Share Card] Gemini: First image -> reference');
+          return 'reference';
+        } else {
+          console.log('[AI Art Share Card] Gemini: Later image -> generated');
+          return 'generated';
+        }
+      }
+    }
+    
+    // 通用逻辑：如果只有两张图，第一张通常是参考图，第二张是生成图
     if (totalImages === 2) {
       if (imgIndex === 0) {
         console.log('[AI Art Share Card] First of two images -> likely reference');
