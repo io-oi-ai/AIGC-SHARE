@@ -11,7 +11,12 @@ class ChimerShare {
   async init() {
     if (this.initialized) return;
     
-    console.log(`[Chimer Share] Initializing on ${this.platform} platform...`);
+    // 如果是不支持的平台，静默退出
+    if (this.platform === 'unknown') {
+      return;
+    }
+    
+    console.log(`[AI Art Share Card] Initializing on ${this.platform} platform...`);
     
     try {
       // 等待页面加载完成
@@ -27,10 +32,10 @@ class ChimerShare {
       this.initPreviewManager();
       
       this.initialized = true;
-      console.log('[Chimer Share] Initialization complete');
+      console.log('[AI Art Share Card] Initialization complete');
       
     } catch (error) {
-      console.error('[Chimer Share] Initialization failed:', error);
+      console.error('[AI Art Share Card] Initialization failed:', error);
     }
   }
 
@@ -63,6 +68,14 @@ class ChimerShare {
       ))
     ) {
       return 'gemini';
+    } else if (hostname.includes('claude.ai')) {
+      return 'claude';
+    } else if (hostname.includes('bing.com') && pathname.includes('/images/create')) {
+      return 'bing-create';
+    } else if (hostname.includes('midjourney.com')) {
+      return 'midjourney';
+    } else if (hostname.includes('ideogram.ai')) {
+      return 'ideogram';
     }
     return 'unknown';
   }
@@ -70,14 +83,62 @@ class ChimerShare {
   // 初始化模块
   initModules() {
     // 根据平台初始化对应的检测器
-    if (this.platform === 'chatgpt' && window.chatGPTDetector) {
-      window.chatGPTDetector.init();
-      this.modules.detector = window.chatGPTDetector;
-      console.log('[Chimer Share] ChatGPT Detector initialized');
-    } else if (this.platform === 'gemini' && window.geminiDetector) {
-      window.geminiDetector.init();
-      this.modules.detector = window.geminiDetector;
-      console.log('[Chimer Share] Gemini Detector initialized');
+    let detector = null;
+    
+    switch (this.platform) {
+      case 'chatgpt':
+        if (window.chatGPTDetector) {
+          detector = window.chatGPTDetector;
+          console.log('[Chimer Share] ChatGPT Detector initialized');
+        }
+        break;
+        
+      case 'gemini':
+        if (window.geminiDetector) {
+          detector = window.geminiDetector;
+          console.log('[Chimer Share] Gemini Detector initialized');
+        }
+        break;
+        
+      case 'claude':
+        if (window.claudeDetector) {
+          detector = window.claudeDetector;
+          console.log('[Chimer Share] Claude Detector initialized');
+        }
+        break;
+        
+      case 'bing-create':
+        if (window.bingCreateDetector) {
+          detector = window.bingCreateDetector;
+          console.log('[Chimer Share] Bing Create Detector initialized');
+        }
+        break;
+        
+      case 'midjourney':
+        if (window.midjourneyDetector) {
+          detector = window.midjourneyDetector;
+          console.log('[Chimer Share] Midjourney Detector initialized');
+        }
+        break;
+        
+      case 'ideogram':
+        if (window.ideogramDetector) {
+          detector = window.ideogramDetector;
+          console.log('[Chimer Share] Ideogram Detector initialized');
+        }
+        break;
+        
+      default:
+        // 对于不支持的平台，不显示警告，只记录调试信息
+        if (this.platform !== 'unknown') {
+          console.debug('[AI Art Share Card] Platform not yet supported:', this.platform);
+        }
+        return;
+    }
+    
+    if (detector) {
+      detector.init();
+      this.modules.detector = detector;
     }
     
     // 悬浮按钮和选择处理器已移除，只保留右键菜单功能
@@ -107,9 +168,14 @@ class ChimerShare {
 
   // 处理扩展消息
   handleMessage(request, sender, sendResponse) {
-    console.log('[Chimer Share] Received message:', request);
+    console.log('[AI Art Share Card] Received message:', request);
     
     switch (request.action) {
+      case 'ping':
+        // 响应ping请求，确认content script已加载
+        sendResponse({ success: true, platform: this.platform });
+        return true;
+        
       case 'generate-card':
         // 从右键菜单触发
         try {
@@ -174,7 +240,7 @@ class ChimerShare {
 
   // 智能分析选中内容
   analyzeSelectedContent(data) {
-    console.log('[Chimer Share] Analyzing selected content:', data);
+    console.log('[AI Art Share Card] Analyzing selected content:', data);
     
     try {
       const detector = this.modules.detector;
@@ -183,7 +249,13 @@ class ChimerShare {
       const selection = window.getSelection();
       const selectedText = data.selectionText || (selection ? selection.toString().trim() : '');
       
-      console.log('[Chimer Share] Selected text:', selectedText);
+      console.log('[AI Art Share Card] Selected text:', selectedText);
+      
+      // 如果有选择范围，基于选择范围分析
+      if (selection && selection.rangeCount > 0) {
+        console.log('[AI Art Share Card] Analyzing based on selection range');
+        return this.analyzeSelectionRange(selection, selectedText, data);
+      }
       
       // 如果没有选中内容，尝试基础处理
       if (!selectedText && !selection) {
@@ -308,7 +380,10 @@ class ChimerShare {
   cleanPromptText(text) {
     if (!text) return '';
     
-    return text
+    console.log('%c🧹 FALLBACK CLEANING:', 'color: #FF5722');
+    console.log('Input:', text.substring(0, 200));
+    
+    const cleaned = text
       // 清理ChatGPT相关前缀（开头）
       .replace(/^(ChatGPT\s*说|ChatGPT\s*回答|ChatGPT|AI\s*说|助手\s*说|回答|回复)[：:]\s*/gi, '')
       // 清理ChatGPT相关后缀（结尾）
@@ -324,11 +399,17 @@ class ChimerShare {
       .replace(/\s*[：:，,]\s*$/, '')
       // 清理开头的引号
       .replace(/^["'「」]\s*/, '')
+      // 清理AI回复相关内容
+      .replace(/(\u56fe\u7247\u5df2\u521b\u5efa|\u56fe\u7247\u5df2\u751f\u6210|\u751f\u6210\u5b8c\u6210|Please hold on.*?)(\s|$)/gi, '')
+      .replace(/(I'll create|I'll generate|\u6211\u6b63\u5728|\u6b63\u5728\u751f\u6210|\u6b63\u5728\u521b\u5efa).*?(\\.|\u3002|$)/gi, '')
       // 清理多余的换行符和空格
       .replace(/\n+/g, ' ')
       .replace(/\s+/g, ' ')
       // 清理首尾空白
       .trim();
+    
+    console.log('Output:', cleaned.substring(0, 200));
+    return cleaned;
   }
 
   // 分类图片 - 基于消息结构改进
@@ -953,6 +1034,807 @@ class ChimerShare {
       const text = this.extractCleanText(aiMsg);
       if (text && text.length > 10 && text.length < 500) {
         return text;
+      }
+    }
+    
+    return '';
+  }
+
+  // 基于选择范围分析内容（增强调试版）
+  analyzeSelectionRange(selection, selectedText, data) {
+    console.log('%c===== SELECTION ANALYSIS START =====', 'background: #4CAF50; color: white; padding: 5px;');
+    console.log('%c📝 RAW SELECTED TEXT:', 'color: #2196F3; font-weight: bold');
+    console.log(selectedText);
+    console.log('%c📐 LENGTH:', 'color: #FF9800;', selectedText?.length || 0, 'characters');
+    
+    try {
+      const range = selection.getRangeAt(0);
+      const selectionContainer = range.commonAncestorContainer;
+      
+      console.log('[AI Art Share Card] Selection container:', {
+        nodeType: selectionContainer.nodeType,
+        nodeName: selectionContainer.nodeName,
+        className: selectionContainer.className || 'N/A',
+        textContent: selectionContainer.textContent?.substring(0, 100) || 'N/A'
+      });
+      
+      // 找到选择范围的根容器元素
+      let container = selectionContainer.nodeType === Node.TEXT_NODE ? 
+                     selectionContainer.parentElement : selectionContainer;
+      
+      console.log('[AI Art Share Card] Initial container:', container?.tagName, container?.className);
+      
+      // 向上查找到合适的容器（消息或对话块）
+      let searchDepth = 0;
+      while (container && container !== document.body && searchDepth < 10) {
+        console.log(`[AI Art Share Card] Checking container at depth ${searchDepth}:`, container.tagName, container.className);
+        
+        if (container.classList && (
+          container.classList.contains('message') ||
+          container.classList.contains('conversation-turn') ||
+          container.tagName === 'ARTICLE' ||
+          container.getAttribute('role') === 'article' ||
+          container.textContent.length > 100
+        )) {
+          break;
+        }
+        container = container.parentElement;
+      }
+      
+      if (!container) {
+        console.log('[AI Art Share Card] No suitable container found in selection');
+        return this.createFallbackData(data);
+      }
+      
+      console.log('[AI Art Share Card] ✓ Final selection container found:', {
+        tagName: container.tagName,
+        className: container.className,
+        id: container.id || 'N/A',
+        totalImages: container.querySelectorAll('img').length
+      });
+      
+      // 获取选择范围内的所有图片
+      const selectionImages = this.getImagesInSelectionRange(range, container);
+      console.log(`[AI Art Share Card] ✓ Found ${selectionImages.length} images in selection range`);
+      
+      if (selectionImages.length === 0) {
+        console.warn('[AI Art Share Card] ⚠️ No images found in selection - this may indicate the bug!');
+      }
+      
+      // 分析选择范围内的图片
+      const analysisResult = this.analyzeSelectionImages(selectionImages, container, selectedText);
+      
+      console.log('[AI Art Share Card] ✓ Image analysis result:', {
+        reference: analysisResult.reference?.length || 0,
+        generated: analysisResult.generated?.length || 0,
+        total: (analysisResult.reference?.length || 0) + (analysisResult.generated?.length || 0)
+      });
+      
+      // 智能提取用户提示词
+      const userPrompt = this.extractUserPromptFromSelection(container, range, selectedText);
+      
+      console.log('%c🎯 EXTRACTED USER PROMPT:', 'color: #4CAF50; font-weight: bold');
+      console.log(userPrompt);
+      
+      console.log('%c===== SELECTION ANALYSIS END =====', 'background: #4CAF50; color: white; padding: 5px;');
+      
+      return {
+        id: `selection_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        prompt: userPrompt,
+        response: this.extractResponseFromContainer(container),
+        images: analysisResult.generated || [],
+        referenceImages: analysisResult.reference || [],
+        timestamp: Date.now(),
+        platform: this.platform,
+        isSelection: true,
+        selectionContainer: container
+      };
+      
+    } catch (error) {
+      console.error('[AI Art Share Card] Error analyzing selection range:', error);
+      return this.createFallbackData(data);
+    }
+  }
+
+  // 获取选择范围内的图片（优化版）
+  getImagesInSelectionRange(range, container) {
+    const images = new Map(); // 使用Map避免重复
+    
+    console.log('[AI Art Share Card] Extracting images from selection range...');
+    
+    try {
+      // 方法1: 从选择范围内直接提取图片
+      const fragment = range.cloneContents();
+      const rangeImages = fragment.querySelectorAll('img');
+      rangeImages.forEach(img => {
+        if (img.src && this.isValidContentImage(img)) {
+          images.set(img.src, img);
+          console.log('[AI Art Share Card] Found image in range fragment:', img.src.substring(0, 80));
+        }
+      });
+      
+      // 方法2: 检查容器中的所有图片是否与选择范围交叉
+      const containerImages = container.querySelectorAll('img');
+      console.log(`[AI Art Share Card] Checking ${containerImages.length} container images against selection`);
+      
+      containerImages.forEach((img, index) => {
+        if (!this.isValidContentImage(img)) {
+          return;
+        }
+        
+        const isInRange = this.isImageInSelectionRange(img, range);
+        console.log(`[AI Art Share Card] Image ${index + 1}: ${isInRange ? 'IN' : 'OUT'} of selection - ${img.src.substring(0, 60)}`);
+        
+        if (isInRange && !images.has(img.src)) {
+          images.set(img.src, img);
+        }
+      });
+      
+      const resultImages = Array.from(images.values());
+      
+      console.log(`[AI Art Share Card] Final selection: ${resultImages.length} images found`);
+      resultImages.forEach((img, index) => {
+        console.log(`  ${index + 1}. ${img.src.substring(0, 80)}`);
+      });
+      
+      return resultImages;
+      
+    } catch (error) {
+      console.warn('[AI Art Share Card] Error extracting images from selection:', error);
+      
+      // 降级处理：使用更安全的方法
+      return this.getFallbackImagesFromContainer(container, 8); // 最多8张
+    }
+  }
+  
+  // 降级方法：从容器获取图片
+  getFallbackImagesFromContainer(container, maxImages = 5) {
+    console.log('[AI Art Share Card] Using fallback image extraction');
+    const images = [];
+    
+    try {
+      const allImages = container.querySelectorAll('img');
+      let addedCount = 0;
+      
+      allImages.forEach((img, index) => {
+        if (addedCount >= maxImages) return;
+        
+        if (this.isValidContentImage(img)) {
+          images.push(img);
+          addedCount++;
+          console.log(`[AI Art Share Card] Fallback image ${addedCount}: ${img.src.substring(0, 80)}`);
+        }
+      });
+      
+    } catch (error) {
+      console.warn('[AI Art Share Card] Fallback extraction failed:', error);
+    }
+    
+    return images;
+  }
+
+  // 检查图片是否在选择范围内
+  isImageInSelectionRange(img, range) {
+    try {
+      const imgRange = document.createRange();
+      imgRange.selectNode(img);
+      
+      // 检查图片范围是否与选择范围重叠
+      const comparison = range.compareBoundaryPoints(Range.START_TO_START, imgRange);
+      const comparison2 = range.compareBoundaryPoints(Range.END_TO_END, imgRange);
+      
+      // 如果图片在选择范围内或与其重叠
+      return comparison <= 0 && comparison2 >= 0;
+      
+    } catch (error) {
+      console.debug('[AI Art Share Card] Range comparison failed:', error);
+      
+      // 降级：基于位置判断
+      try {
+        const selectionRect = range.getBoundingClientRect();
+        const imgRect = img.getBoundingClientRect();
+        
+        // 检查图片是否与选择区域在视觉上重叠
+        return this.isImageVisuallyInSelection(img, range);
+        
+      } catch (visualError) {
+        console.debug('[AI Art Share Card] Visual overlap check failed:', visualError);
+        return false;
+      }
+    }
+  }
+  
+  // 基于视觉位置检查图片是否在选择范围内
+  isImageVisuallyInSelection(img, range) {
+    try {
+      const selectionRects = [];
+      
+      // 获取选择范围的所有矩形区域
+      for (let i = 0; i < range.getClientRects().length; i++) {
+        selectionRects.push(range.getClientRects()[i]);
+      }
+      
+      // 如果没有矩形区域，使用整个范围
+      if (selectionRects.length === 0) {
+        const boundingRect = range.getBoundingClientRect();
+        if (boundingRect.width > 0 && boundingRect.height > 0) {
+          selectionRects.push(boundingRect);
+        }
+      }
+      
+      const imgRect = img.getBoundingClientRect();
+      
+      // 检查图片是否与任意一个选择矩形重叠
+      for (const selectionRect of selectionRects) {
+        const isOverlapping = !(
+          imgRect.right < selectionRect.left ||
+          imgRect.left > selectionRect.right ||
+          imgRect.bottom < selectionRect.top ||
+          imgRect.top > selectionRect.bottom
+        );
+        
+        if (isOverlapping) {
+          console.log('[AI Art Share Card] Image overlaps with selection rectangle:', {
+            img: `${Math.round(imgRect.left)},${Math.round(imgRect.top)} ${Math.round(imgRect.width)}x${Math.round(imgRect.height)}`,
+            selection: `${Math.round(selectionRect.left)},${Math.round(selectionRect.top)} ${Math.round(selectionRect.width)}x${Math.round(selectionRect.height)}`
+          });
+          return true;
+        }
+      }
+      
+      console.log('[AI Art Share Card] Image does not overlap with selection:', {
+        img: `${Math.round(imgRect.left)},${Math.round(imgRect.top)} ${Math.round(imgRect.width)}x${Math.round(imgRect.height)}`,
+        selectionRects: selectionRects.length
+      });
+      
+      return false;
+      
+    } catch (error) {
+      console.debug('[AI Art Share Card] Visual position check failed:', error);
+      
+      // 最后的降级：检查图片是否在整个选择容器内
+      try {
+        const commonAncestor = range.commonAncestorContainer;
+        const ancestorElement = commonAncestor.nodeType === Node.ELEMENT_NODE ? 
+          commonAncestor : commonAncestor.parentElement;
+        
+        return ancestorElement && ancestorElement.contains && ancestorElement.contains(img);
+      } catch (finalError) {
+        return false;
+      }
+    }
+  }
+
+  // 分析选择范围内的图片
+  analyzeSelectionImages(images, container, selectedText) {
+    const result = {
+      reference: [],
+      generated: []
+    };
+    
+    if (images.length === 0) {
+      console.log('[AI Art Share Card] No images to analyze');
+      return result;
+    }
+    
+    console.log('%c🖼️ ANALYZING SELECTED IMAGES:', 'color: #9C27B0; font-weight: bold');
+    console.log('Total images:', images.length);
+    
+    // 对于选择范围内的图片，使用更严格的分类逻辑
+    images.forEach((img, index) => {
+      const classification = this.classifyImageInSelection(img, container, selectedText, index);
+      
+      const imageData = {
+        src: this.cleanImageUrl(img.src),
+        alt: img.alt || `Selected Image ${index + 1}`,
+        width: img.naturalWidth || img.width,
+        height: img.naturalHeight || img.height
+      };
+      
+      console.log(`%c[Image ${index + 1}] ${classification.toUpperCase()}`, 
+        classification === 'generated' ? 'color: #4CAF50; font-weight: bold' : 'color: #2196F3; font-weight: bold');
+      console.log('  URL:', img.src.substring(0, 80));
+      console.log('  Alt:', img.alt || 'N/A');
+      console.log('  Size:', `${imageData.width}x${imageData.height}`);
+      
+      if (classification === 'reference') {
+        result.reference.push(imageData);
+      } else if (classification === 'generated') {
+        result.generated.push(imageData);
+      }
+    });
+    
+    console.log('%c🎉 CLASSIFICATION RESULT:', 'color: #FF5722; font-weight: bold');
+    console.log(`  📷 Reference Images: ${result.reference.length}`);
+    console.log(`  ✨ Generated Images: ${result.generated.length}`);
+    
+    // 警告：如果没有生成图
+    if (result.generated.length === 0 && images.length > 0) {
+      console.warn('%c⚠️ WARNING: No generated images found! This might be a classification error.', 'color: #FF9800; font-weight: bold');
+    }
+    
+    return result;
+  }
+
+  // 在选择范围内对图片进行分类（优化版）
+  classifyImageInSelection(img, container, selectedText, index) {
+    const src = img.src.toLowerCase();
+    const alt = (img.alt || '').toLowerCase();
+    
+    console.log(`[AI Art Share Card] Classifying image ${index + 1}:`, {
+      src: src.substring(0, 80),
+      alt: alt.substring(0, 50),
+      width: img.naturalWidth || img.width,
+      height: img.naturalHeight || img.height
+    });
+    
+    // 1. 强分类：基于URL和alt特征
+    
+    // 特别处理ChatGPT的生成图片 - oaiusercontent.com 是OpenAI生成图片的CDN
+    if (src.includes('oaiusercontent.com') || src.includes('oaidalleapiprodscus')) {
+      console.log(`[AI Art Share Card] Strong classification: generated (OpenAI CDN)`);
+      return 'generated';
+    }
+    
+    // 特别处理ChatGPT的用户上传图片 - backend-api/estuary
+    if (src.includes('backend-api/estuary') || (src.includes('chatgpt.com') && src.includes('content?id'))) {
+      console.log(`[AI Art Share Card] Strong classification: reference (ChatGPT upload)`);
+      return 'reference';
+    }
+    
+    // 其他生成图片关键词
+    const strongGeneratedKeywords = ['dalle', 'generated', 'create', 'gstatic.com/lamda', 'ai-generated'];
+    for (const keyword of strongGeneratedKeywords) {
+      if (src.includes(keyword) || alt.includes('已生成') || alt.includes('generated')) {
+        console.log(`[AI Art Share Card] Strong classification: generated (${keyword})`);
+        return 'generated';
+      }
+    }
+    
+    // 参考图关键词（注意：不要包含'user'，因为它可能在生成图的URL中出现）
+    const strongReferenceKeywords = ['avatar', 'profile', 'upload', '已上传'];
+    for (const keyword of strongReferenceKeywords) {
+      if (src.includes(keyword) || alt.includes(keyword)) {
+        console.log(`[AI Art Share Card] Strong classification: reference (${keyword})`);
+        return 'reference';
+      }
+    }
+    
+    // 2. 基于图片位置和上下文分析
+    // 如果在ChatGPT中，检查图片周围的文本
+    if (this.platform === 'chatgpt') {
+      const parent = img.closest('[data-message-author-role]');
+      if (parent) {
+        const role = parent.getAttribute('data-message-author-role');
+        console.log(`[AI Art Share Card] Image in message with role: ${role}`);
+        
+        // 如果图片在assistant消息中，通常是生成的
+        if (role === 'assistant') {
+          // 但是如果是estuary API，还是参考图
+          if (!src.includes('backend-api/estuary')) {
+            console.log('[AI Art Share Card] Image in assistant message -> generated');
+            return 'generated';
+          }
+        }
+      }
+    }
+    
+    // 3. 基于图片大小和比例
+    const imageSize = this.analyzeImageSize(img);
+    console.log(`[AI Art Share Card] Image size:`, `${imageSize.width}x${imageSize.height}`, imageSize.isLarge ? 'LARGE' : 'SMALL');
+    
+    // 4. 基于选择顺序（如果有多张图）
+    const allImages = Array.from(container.querySelectorAll('img'));
+    const imgIndex = allImages.indexOf(img);
+    const totalImages = allImages.length;
+    
+    console.log(`[AI Art Share Card] Image position: ${imgIndex + 1}/${totalImages}`);
+    
+    // 综合判断逻辑
+    // 如果只有两张图，第一张通常是参考图，第二张是生成图
+    if (totalImages === 2) {
+      if (imgIndex === 0) {
+        console.log('[AI Art Share Card] First of two images -> likely reference');
+        return 'reference';
+      } else {
+        console.log('[AI Art Share Card] Second of two images -> likely generated');
+        return 'generated';
+      }
+    }
+    
+    // 默认：大图且在后半部分的是生成图
+    if (imageSize.isLarge && imgIndex >= totalImages / 2) {
+      console.log('[AI Art Share Card] Large image in latter half -> generated');
+      return 'generated';
+    }
+    
+    console.log('[AI Art Share Card] Default -> reference');
+    return 'reference';
+  }
+
+  // 分析图片的语义位置（相对于提示词）
+  analyzeImageSemanticPosition(img, selectedText) {
+    try {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) {
+        return { isAfterPrompt: false, isBeforePrompt: false, isInPrompt: false };
+      }
+      
+      const range = selection.getRangeAt(0);
+      const imgRange = document.createRange();
+      imgRange.selectNode(img);
+      
+      // 比较图片位置与选择范围的关系
+      const startComparison = range.compareBoundaryPoints(Range.START_TO_START, imgRange);
+      const endComparison = range.compareBoundaryPoints(Range.END_TO_END, imgRange);
+      
+      // 图片在选择范围之后 - 通常是生成的结果
+      if (startComparison < 0 && endComparison < 0) {
+        return { isAfterPrompt: true, isBeforePrompt: false, isInPrompt: false };
+      }
+      
+      // 图片在选择范围之前 - 通常是参考图
+      if (startComparison > 0 && endComparison > 0) {
+        return { isBeforePrompt: true, isAfterPrompt: false, isInPrompt: false };
+      }
+      
+      // 图片在选择范围内 - 需要进一步分析
+      if (startComparison >= 0 && endComparison <= 0) {
+        return { isInPrompt: true, isAfterPrompt: false, isBeforePrompt: false };
+      }
+      
+      return { isAfterPrompt: false, isBeforePrompt: false, isInPrompt: false };
+      
+    } catch (error) {
+      console.debug('[AI Art Share Card] Semantic position analysis failed:', error);
+      return { isAfterPrompt: false, isBeforePrompt: false, isInPrompt: false };
+    }
+  }
+  
+  // 分析图片大小特征
+  analyzeImageSize(img) {
+    const width = img.naturalWidth || img.width || 0;
+    const height = img.naturalHeight || img.height || 0;
+    const aspectRatio = width / height;
+    
+    return {
+      isLarge: width >= 400 || height >= 400,
+      isMedium: width >= 200 && width < 400 && height >= 200 && height < 400,
+      isSmall: width < 200 || height < 200,
+      isSquareOrWide: aspectRatio >= 0.8, // 接近正方形或宽图
+      isTall: aspectRatio < 0.8,
+      width: width,
+      height: height,
+      aspectRatio: aspectRatio
+    };
+  }
+  
+  // 分析图片在选择范围中的相对位置
+  analyzeRelativePositionInSelection(img, container, selectedText) {
+    try {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) {
+        return { isInLatterHalf: false, followsText: false };
+      }
+      
+      const range = selection.getRangeAt(0);
+      const selectionText = range.toString();
+      
+      // 检查图片是否在文本内容之后
+      const imgElement = img;
+      const textNodes = [];
+      
+      // 收集选择范围内的文本节点
+      const walker = document.createTreeWalker(
+        range.commonAncestorContainer,
+        NodeFilter.SHOW_TEXT,
+        {
+          acceptNode: function(node) {
+            return range.intersectsNode(node) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+          }
+        }
+      );
+      
+      let node;
+      while (node = walker.nextNode()) {
+        if (node.textContent.trim()) {
+          textNodes.push(node);
+        }
+      }
+      
+      // 检查图片是否在主要文本内容之后
+      const followsText = textNodes.some(textNode => {
+        return textNode.compareDocumentPosition(imgElement) & Node.DOCUMENT_POSITION_FOLLOWING;
+      });
+      
+      // 简单的位置分析
+      const allSelectedElements = range.cloneContents().querySelectorAll('*');
+      const allElements = Array.from(allSelectedElements);
+      const imgIndex = allElements.findIndex(el => el === img || el.contains(img));
+      const isInLatterHalf = imgIndex > allElements.length / 2;
+      
+      return {
+        isInLatterHalf: isInLatterHalf,
+        followsText: followsText,
+        position: `${imgIndex + 1}/${allElements.length}`
+      };
+      
+    } catch (error) {
+      console.debug('[AI Art Share Card] Relative position analysis failed:', error);
+      return { isInLatterHalf: false, followsText: false };
+    }
+  }
+  
+  // 智能提取用户提示词（基于DOM结构）
+  extractUserPromptFromSelection(container, range, selectedText) {
+    console.log('%c🔍 EXTRACTING USER PROMPT...', 'color: #9C27B0; font-weight: bold');
+    
+    // 方法1: 基于平台特定的DOM结构
+    const userPrompt = this.extractUserPromptByPlatform(container, range);
+    if (userPrompt) {
+      console.log('%c✓ Found user prompt via DOM structure', 'color: green');
+      return userPrompt;
+    }
+    
+    // 方法2: 从选中文本中智能提取
+    const extractedPrompt = this.intelligentPromptExtraction(selectedText);
+    if (extractedPrompt) {
+      console.log('%c✓ Extracted prompt from selected text', 'color: green');
+      return extractedPrompt;
+    }
+    
+    // 方法3: 降级到基本清理
+    console.log('%c⚠ Using fallback cleaning', 'color: orange');
+    return this.cleanPromptText(selectedText || 'Generate Share Card');
+  }
+  
+  // 基于平台DOM结构提取用户提示词
+  extractUserPromptByPlatform(container, range) {
+    const platform = this.platform;
+    console.log('Platform:', platform);
+    
+    // ChatGPT 特定选择器
+    if (platform === 'chatgpt') {
+      // 查找用户消息元素
+      const userElements = container.querySelectorAll('[data-message-author-role="user"], .text-message-content[data-message-author="user"]');
+      for (const el of userElements) {
+        if (range.intersectsNode(el)) {
+          const text = el.textContent?.trim();
+          if (text && text.length > 5) {
+            console.log('Found ChatGPT user message:', text.substring(0, 100));
+            return text;
+          }
+        }
+      }
+    }
+    
+    // Gemini 特定选择器
+    if (platform === 'gemini') {
+      const userElements = container.querySelectorAll('.query-content, .user-query, [data-is-user="true"]');
+      for (const el of userElements) {
+        if (range.intersectsNode(el)) {
+          const text = el.textContent?.trim();
+          if (text && text.length > 5) {
+            console.log('Found Gemini user query:', text.substring(0, 100));
+            return text;
+          }
+        }
+      }
+    }
+    
+    // Claude 特定选择器
+    if (platform === 'claude') {
+      const userElements = container.querySelectorAll('.user-message, [data-role="user"]');
+      for (const el of userElements) {
+        if (range.intersectsNode(el)) {
+          const text = el.textContent?.trim();
+          if (text && text.length > 5) {
+            console.log('Found Claude user message:', text.substring(0, 100));
+            return text;
+          }
+        }
+      }
+    }
+    
+    // 通用选择器
+    const genericSelectors = [
+      '[class*="user-message"]',
+      '[class*="user-input"]',
+      '[class*="human-message"]',
+      '[data-author="user"]',
+      '[data-role="user"]'
+    ];
+    
+    for (const selector of genericSelectors) {
+      const elements = container.querySelectorAll(selector);
+      for (const el of elements) {
+        if (range.intersectsNode(el)) {
+          const text = el.textContent?.trim();
+          if (text && text.length > 5 && text.length < 2000) {
+            console.log('Found user content via generic selector:', selector);
+            return text;
+          }
+        }
+      }
+    }
+    
+    return null;
+  }
+  
+  // 智能提取提示词
+  intelligentPromptExtraction(text) {
+    if (!text) return null;
+    
+    console.log('%c🤔 INTELLIGENT EXTRACTION:', 'color: #673AB7');
+    
+    // 分割文本为段落
+    const paragraphs = text.split(/\n{2,}/);
+    let userContent = [];
+    let aiContent = [];
+    
+    for (const paragraph of paragraphs) {
+      const trimmed = paragraph.trim();
+      if (!trimmed) continue;
+      
+      // 判断是否为AI内容
+      const isAI = this.isAIContent(trimmed);
+      
+      console.log(`Paragraph (${isAI ? 'AI' : 'USER'}):`, trimmed.substring(0, 50) + '...');
+      
+      if (isAI) {
+        aiContent.push(trimmed);
+      } else {
+        userContent.push(trimmed);
+      }
+    }
+    
+    // 优先返回用户内容
+    if (userContent.length > 0) {
+      const result = userContent.join(' ').trim();
+      console.log('%c✓ Extracted user content:', 'color: green', result.substring(0, 100));
+      return result;
+    }
+    
+    // 如果没有明确的用户内容，尝试从整个文本中提取
+    const cleanedText = this.removeAIResponses(text);
+    if (cleanedText && cleanedText.length > 5) {
+      console.log('%c✓ Cleaned text:', 'color: green', cleanedText.substring(0, 100));
+      return cleanedText;
+    }
+    
+    return null;
+  }
+  
+  // 判断是否为AI内容
+  isAIContent(text) {
+    if (!text) return false;
+    
+    // AI回复特征
+    const aiPatterns = [
+      // 中文AI回复
+      /^(我将|我会|我正在|让我|我来)/,
+      /(图片已|图像已|生成完成|创建完成)/,
+      /(正在处理|正在生成|正在创建)/,
+      
+      // 英文AI回复
+      /^(I'll|I will|I'm|I am|Let me|Here's|Here is)/i,
+      /^(Sure|Certainly|Of course|Absolutely)/i,
+      /(creating|generating|processing|analyzing)/i,
+      /(has been created|has been generated|completed)/i,
+      
+      // 状态消息
+      /Please wait|Please hold|Processing/i,
+      /请稍候|请等待|处理中/
+    ];
+    
+    return aiPatterns.some(pattern => pattern.test(text));
+  }
+  
+  // 移除AI回复
+  removeAIResponses(text) {
+    if (!text) return '';
+    
+    // 分句处理
+    const sentences = text.split(/[。\.!?]+/);
+    const userSentences = [];
+    
+    for (const sentence of sentences) {
+      const trimmed = sentence.trim();
+      if (!trimmed) continue;
+      
+      // 跳过AI句子
+      if (!this.isAIContent(trimmed)) {
+        userSentences.push(trimmed);
+      }
+    }
+    
+    return userSentences.join('. ').trim();
+  }
+  
+  // 清理图片URL
+  cleanImageUrl(url) {
+    if (!url) return null;
+    
+    // 处理相对路径
+    if (url.startsWith('/')) {
+      url = window.location.origin + url;
+    }
+    
+    // 处理data URL
+    if (url.startsWith('data:')) {
+      return url;
+    }
+    
+    // 处理blob URL
+    if (url.startsWith('blob:')) {
+      return url;
+    }
+    
+    return url;
+  }
+  
+  // 获取图片相关的文本上下文
+  getImageTextContext(img, selectedText) {
+    try {
+      // 获取图片周围的文本
+      const parent = img.closest('p, div, article') || img.parentElement;
+      if (!parent) return selectedText || '';
+      
+      const contextText = parent.textContent || '';
+      const combinedText = (selectedText + ' ' + contextText).toLowerCase();
+      
+      return combinedText;
+      
+    } catch (error) {
+      return selectedText || '';
+    }
+  }
+
+  // 从容器提取提示词
+  extractPromptFromContainer(container) {
+    // 查找用户消息或提示词相关的文本
+    const promptSelectors = [
+      '[data-message-author="user"]',
+      '.user-message',
+      'div[class*="user"]',
+      'p', 'div'
+    ];
+    
+    for (const selector of promptSelectors) {
+      const elements = container.querySelectorAll(selector);
+      for (const el of elements) {
+        const text = el.textContent?.trim();
+        if (text && text.length > 10 && text.length < 1000) {
+          return text;
+        }
+      }
+    }
+    
+    // 降级：使用容器的文本内容
+    const containerText = container.textContent?.trim();
+    if (containerText && containerText.length > 10) {
+      return containerText.substring(0, 500); // 限制长度
+    }
+    
+    return '';
+  }
+
+  // 从容器提取响应
+  extractResponseFromContainer(container) {
+    const responseSelectors = [
+      '[data-message-author="assistant"]',
+      '[data-message-author="model"]',
+      '.assistant-message',
+      'div[class*="assistant"]'
+    ];
+    
+    for (const selector of responseSelectors) {
+      const elements = container.querySelectorAll(selector);
+      for (const el of elements) {
+        const text = el.textContent?.trim();
+        if (text && text.length > 10 && text.length < 500) {
+          return text;
+        }
       }
     }
     
@@ -2602,9 +3484,25 @@ function initializeChimerShare() {
 // 启动
 initializeChimerShare();
 
-// 页面卸载时清理
-window.addEventListener('unload', () => {
-  if (window.chimerShare) {
-    window.chimerShare.destroy();
+// 页面卸载时安全清理
+window.addEventListener('beforeunload', () => {
+  try {
+    if (window.chimerShare) {
+      window.chimerShare.destroy();
+    }
+  } catch (error) {
+    // 静默处理错误，避免unload违规
+    console.debug('[AI Art Share Card] Cleanup error:', error);
   }
-});
+}, { passive: true });
+
+// 使用pagehide事件作为备用清理
+window.addEventListener('pagehide', () => {
+  try {
+    if (window.chimerShare) {
+      window.chimerShare.destroy();
+    }
+  } catch (error) {
+    console.debug('[AI Art Share Card] Cleanup error:', error);
+  }
+}, { passive: true });

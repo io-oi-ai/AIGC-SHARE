@@ -1,5 +1,6 @@
 // Gemini页面内容检测器
 
+if (typeof GeminiDetector === 'undefined') {
 class GeminiDetector {
   constructor() {
     this.contentCache = new Map();
@@ -419,3 +420,4 @@ class GeminiDetector {
 
 // 创建全局实例
 window.geminiDetector = new GeminiDetector();
+}

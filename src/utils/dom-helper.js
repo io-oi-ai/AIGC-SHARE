@@ -1,5 +1,6 @@
 // DOM操作辅助函数
 
+if (typeof DOMHelper === 'undefined') {
 class DOMHelper {
   // 创建元素
   static createElement(tag, className, innerHTML = '') {
@@ -135,3 +136,4 @@ class DOMHelper {
 
 // 导出到全局
 window.DOMHelper = DOMHelper;
+}

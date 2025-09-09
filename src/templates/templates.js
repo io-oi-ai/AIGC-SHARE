@@ -72,7 +72,7 @@ window.CardTemplates = {
       this.drawFooter(ctx, width, height, data.timestamp, data.platform);
     },
     
-    // 绘制图片网格
+    // 绘制图片网格 - 保持高度一致，宽度自适应
     async drawImageGrid(ctx, images, x, y, maxWidth, maxHeight, label) {
       if (label) {
         ctx.fillStyle = '#666666';
@@ -82,23 +82,51 @@ window.CardTemplates = {
         y += 25;
       }
       
-      const gridSize = Math.min(3, images.length);
-      const imageSize = Math.min((maxWidth - (gridSize - 1) * 10) / gridSize, maxHeight);
+      const gap = 10;
+      const targetHeight = maxHeight; // 固定高度
+      let currentX = x;
+      let totalWidth = 0;
+      const imagesToDraw = [];
       
-      for (let i = 0; i < Math.min(gridSize, images.length); i++) {
+      // 预加载图片并计算布局
+      for (let i = 0; i < Math.min(4, images.length); i++) {
         const img = await this.loadImage(images[i].src);
-        const imgX = x + i * (imageSize + 10);
+        const aspectRatio = img.width / img.height;
+        const width = targetHeight * aspectRatio; // 根据固定高度计算宽度
         
+        imagesToDraw.push({
+          img: img,
+          width: width,
+          height: targetHeight
+        });
+        
+        totalWidth += width + (i > 0 ? gap : 0);
+      }
+      
+      // 如果总宽度超过最大宽度，按比例缩放
+      if (totalWidth > maxWidth) {
+        const scale = maxWidth / totalWidth;
+        imagesToDraw.forEach(item => {
+          item.width *= scale;
+          item.height *= scale;
+        });
+      }
+      
+      // 绘制图片
+      const finalHeight = imagesToDraw[0]?.height || targetHeight;
+      imagesToDraw.forEach((item, index) => {
         // 绘制图片边框
         ctx.strokeStyle = '#e0e0e0';
         ctx.lineWidth = 1;
-        ctx.strokeRect(imgX, y, imageSize, imageSize);
+        ctx.strokeRect(currentX, y, item.width, item.height);
         
-        // 绘制图片
-        this.drawImageCover(ctx, img, imgX, y, imageSize, imageSize);
-      }
+        // 绘制图片（保持原始比例）
+        ctx.drawImage(item.img, currentX, y, item.width, item.height);
+        
+        currentX += item.width + gap;
+      });
       
-      return y + imageSize;
+      return y + finalHeight;
     },
     
     // 绘制主图
@@ -287,31 +315,59 @@ window.CardTemplates = {
       this.drawTechFooter(ctx, width, height, padding, data.timestamp, data.platform);
     },
     
-    // 科技风图片网格
+    // 科技风图片网格 - 保持高度一致，宽度自适应
     async drawTechImageGrid(ctx, images, x, y, maxWidth, maxHeight) {
-      const gridSize = Math.min(3, images.length);
-      const imageSize = Math.min((maxWidth - (gridSize - 1) * 15) / gridSize, maxHeight);
+      const gap = 15;
+      const targetHeight = maxHeight; // 固定高度
+      let currentX = x;
+      let totalWidth = 0;
+      const imagesToDraw = [];
       
-      for (let i = 0; i < Math.min(gridSize, images.length); i++) {
+      // 预加载图片并计算布局
+      for (let i = 0; i < Math.min(4, images.length); i++) {
         const img = await this.loadImage(images[i].src);
-        const imgX = x + i * (imageSize + 15);
+        const aspectRatio = img.width / img.height;
+        const width = targetHeight * aspectRatio; // 根据固定高度计算宽度
         
+        imagesToDraw.push({
+          img: img,
+          width: width,
+          height: targetHeight
+        });
+        
+        totalWidth += width + (i > 0 ? gap : 0);
+      }
+      
+      // 如果总宽度超过最大宽度，按比例缩放
+      if (totalWidth > maxWidth) {
+        const scale = maxWidth / totalWidth;
+        imagesToDraw.forEach(item => {
+          item.width *= scale;
+          item.height *= scale;
+        });
+      }
+      
+      // 绘制图片
+      const finalHeight = imagesToDraw[0]?.height || targetHeight;
+      imagesToDraw.forEach((item, index) => {
         // 图片边框和阴影
         ctx.shadowColor = 'rgba(102, 126, 234, 0.3)';
         ctx.shadowBlur = 10;
         ctx.strokeStyle = '#667eea';
         ctx.lineWidth = 2;
-        ctx.strokeRect(imgX, y, imageSize, imageSize);
+        ctx.strokeRect(currentX, y, item.width, item.height);
         
-        // 绘制图片
-        this.drawImageCover(ctx, img, imgX + 2, y + 2, imageSize - 4, imageSize - 4);
+        // 绘制图片（保持原始比例）
+        ctx.drawImage(item.img, currentX + 2, y + 2, item.width - 4, item.height - 4);
         
         // 重置阴影
         ctx.shadowColor = 'transparent';
         ctx.shadowBlur = 0;
-      }
+        
+        currentX += item.width + gap;
+      });
       
-      return y + imageSize;
+      return y + finalHeight;
     },
     
     // 科技风主图

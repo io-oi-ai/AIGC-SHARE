@@ -1,5 +1,6 @@
 // ChatGPT页面内容检测器
 
+if (typeof ChatGPTDetector === 'undefined') {
 class ChatGPTDetector {
   constructor() {
     this.contentCache = new Map();
@@ -325,3 +326,4 @@ class ChatGPTDetector {
 
 // 创建全局实例
 window.chatGPTDetector = new ChatGPTDetector();
+}

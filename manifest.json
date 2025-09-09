@@ -2,12 +2,14 @@
   "manifest_version": 3,
   "name": "Chimer Share",
   "version": "1.0.0",
-  "description": "一键生成AI生图分享卡片，展示创作过程和结果",
+  "description": "Generate beautiful share cards for AI-generated images with prompts and creation process",
   "permissions": [
     "activeTab",
     "contextMenus",
     "clipboardWrite",
-    "storage"
+    "scripting",
+    "notifications",
+    "downloads"
   ],
   "host_permissions": [
     "https://chatgpt.com/*",
@@ -18,7 +20,22 @@
     "https://*.googleusercontent.com/*",
     "https://*.gstatic.com/*",
     "https://lh3.googleusercontent.com/*",
-    "https://lh3.google.com/*"
+    "https://lh3.google.com/*",
+    "https://claude.ai/*",
+    "https://*.anthropic.com/*",
+    "https://www.bing.com/*",
+    "https://bing.com/*",
+    "https://*.bing.com/*",
+    "https://midjourney.com/*",
+    "https://*.midjourney.com/*",
+    "https://discord.com/*",
+    "https://*.discord.com/*",
+    "https://*.discordapp.com/*",
+    "https://*.discordapp.net/*",
+    "https://ideogram.ai/*",
+    "https://*.ideogram.ai/*",
+    "https://*.cloudinary.com/*",
+    "https://*.imgix.net/*"
   ],
   "background": {
     "service_worker": "src/background/background.js"
@@ -30,13 +47,23 @@
         "https://chat.openai.com/*",
         "https://gemini.google.com/*",
         "https://bard.google.com/*",
-        "https://*.google.com/*"
+        "https://*.google.com/*",
+        "https://claude.ai/*",
+        "https://www.bing.com/images/create*",
+        "https://bing.com/images/create*",
+        "https://midjourney.com/*",
+        "https://ideogram.ai/*"
       ],
       "js": [
         "src/libs/html2canvas.min.js",
         "src/utils/dom-helper.js",
+        "src/content/base-detector.js",
         "src/content/detector.js",
         "src/content/gemini-detector.js",
+        "src/content/claude-detector.js",
+        "src/content/bing-detector.js",
+        "src/content/midjourney-detector.js",
+        "src/content/ideogram-detector.js",
         "src/content/main.js"
       ],
       "css": [
@@ -70,7 +97,12 @@
         "https://chat.openai.com/*",
         "https://gemini.google.com/*",
         "https://bard.google.com/*",
-        "https://*.google.com/*"
+        "https://*.google.com/*",
+        "https://claude.ai/*",
+        "https://www.bing.com/*",
+        "https://bing.com/*",
+        "https://midjourney.com/*",
+        "https://ideogram.ai/*"
       ]
     }
   ]
