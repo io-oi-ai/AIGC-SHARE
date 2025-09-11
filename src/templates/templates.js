@@ -1,6 +1,9 @@
 // 卡片模板系统
-
-window.CardTemplates = {
+(function() {
+  'use strict';
+  
+  // 确保在正确的上下文中定义
+  const CardTemplates = {
   // 简约风模板
   minimal: {
     async render(ctx, canvas, data) {
@@ -891,8 +894,8 @@ window.CardTemplates = {
   }
 };
 
-// 模板引擎类 - 用于直接生成卡片
-window.TemplateEngine = {
+// 模板引擎类 - 用于直接生成卡片  
+const TemplateEngine = {
   // 生成卡片
   async generateCard(options) {
     const { template = 'minimal', data } = options;
@@ -965,3 +968,17 @@ window.TemplateEngine = {
     return processed;
   }
 };
+
+  // 导出到全局window对象
+  if (typeof window !== 'undefined') {
+    window.CardTemplates = CardTemplates;
+    window.TemplateEngine = TemplateEngine;
+    console.log('[Templates] Templates system loaded successfully');
+  }
+  
+  // 同时支持Chrome扩展的不同上下文
+  if (typeof globalThis !== 'undefined') {
+    globalThis.CardTemplates = CardTemplates;
+    globalThis.TemplateEngine = TemplateEngine;
+  }
+})();
