@@ -115,13 +115,20 @@ window.CardTemplates = {
       // 绘制图片
       const finalHeight = imagesToDraw[0]?.height || targetHeight;
       imagesToDraw.forEach((item, index) => {
-        // 绘制图片边框
-        ctx.strokeStyle = '#e0e0e0';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(currentX, y, item.width, item.height);
+        // 使用圆角裁剪
+        ctx.save();
+        this.roundedRect(ctx, currentX, y, item.width, item.height, 12);
+        ctx.clip();
         
         // 绘制图片（保持原始比例）
         ctx.drawImage(item.img, currentX, y, item.width, item.height);
+        ctx.restore();
+        
+        // 绘制圆角边框
+        ctx.strokeStyle = '#e0e0e0';
+        ctx.lineWidth = 1;
+        this.roundedRect(ctx, currentX, y, item.width, item.height, 12);
+        ctx.stroke();
         
         currentX += item.width + gap;
       });
@@ -144,13 +151,25 @@ window.CardTemplates = {
       ctx.shadowBlur = 20;
       ctx.shadowOffsetY = 10;
       
+      // 使用圆角裁剪
+      ctx.save();
+      this.roundedRect(ctx, imgX, y, width, height, 12);
+      ctx.clip();
+      
       // 绘制图片
       ctx.drawImage(img, imgX, y, width, height);
+      ctx.restore();
       
       // 重置阴影
       ctx.shadowColor = 'transparent';
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
+      
+      // 绘制圆角边框
+      ctx.strokeStyle = '#e0e0e0';
+      ctx.lineWidth = 1;
+      this.roundedRect(ctx, imgX, y, width, height, 12);
+      ctx.stroke();
       
       return y + height;
     },
@@ -227,6 +246,21 @@ window.CardTemplates = {
       const sHeight = height / scale;
       
       ctx.drawImage(img, sx, sy, sWidth, sHeight, x, y, width, height);
+    },
+    
+    // 创建圆角矩形路径
+    roundedRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
     }
   },
   
@@ -353,12 +387,21 @@ window.CardTemplates = {
         // 图片边框和阴影
         ctx.shadowColor = 'rgba(102, 126, 234, 0.3)';
         ctx.shadowBlur = 10;
-        ctx.strokeStyle = '#667eea';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(currentX, y, item.width, item.height);
+        
+        // 使用圆角裁剪
+        ctx.save();
+        this.roundedRect(ctx, currentX, y, item.width, item.height, 12);
+        ctx.clip();
         
         // 绘制图片（保持原始比例）
-        ctx.drawImage(item.img, currentX + 2, y + 2, item.width - 4, item.height - 4);
+        ctx.drawImage(item.img, currentX, y, item.width, item.height);
+        ctx.restore();
+        
+        // 绘制圆角边框
+        ctx.strokeStyle = '#667eea';
+        ctx.lineWidth = 2;
+        this.roundedRect(ctx, currentX, y, item.width, item.height, 12);
+        ctx.stroke();
         
         // 重置阴影
         ctx.shadowColor = 'transparent';
@@ -380,13 +423,20 @@ window.CardTemplates = {
       const height = img.height * scale;
       const imgX = x + (maxWidth - width) / 2;
       
-      // 外框
-      ctx.strokeStyle = '#667eea';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(imgX - 5, y - 5, width + 10, height + 10);
+      // 使用圆角裁剪
+      ctx.save();
+      this.roundedRect(ctx, imgX, y, width, height, 12);
+      ctx.clip();
       
       // 绘制图片
       ctx.drawImage(img, imgX, y, width, height);
+      ctx.restore();
+      
+      // 外框
+      ctx.strokeStyle = '#667eea';
+      ctx.lineWidth = 3;
+      this.roundedRect(ctx, imgX - 5, y - 5, width + 10, height + 10, 12);
+      ctx.stroke();
       
       return y + height;
     },
@@ -463,6 +513,21 @@ window.CardTemplates = {
       }
       
       ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+    },
+    
+    // 创建圆角矩形路径
+    roundedRect: function(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
     }
   },
   
