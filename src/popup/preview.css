@@ -217,6 +217,24 @@ body {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
+.gemini-dual-preview {
+  background: linear-gradient(135deg, #AF94FE 0%, #BD99FE 100%);
+  border: 1px solid #AF94FE;
+  position: relative;
+}
+
+.gemini-dual-preview::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 20px;
+  background: linear-gradient(90deg, #217BFE 0%, #078EFB 50%, #A190FF 100%);
+  border-radius: 2px;
+}
+
 .template-btn span {
   font-size: 13px;
   color: #333;

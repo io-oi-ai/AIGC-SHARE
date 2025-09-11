@@ -65,13 +65,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     } catch (error) {
       console.error('[AI Art Share Card] Failed to send message:', error);
       
-      // 显示错误通知
-      chrome.notifications?.create({
-        type: 'basic',
-        iconUrl: 'icons/icon48.png',
-        title: 'AI Art Share Card',
-        message: 'Failed to generate share card. Please try again.'
-      });
+      // 不使用notifications API，只记录错误
+      // 错误会在控制台显示，不会打扰用户
+      console.error('[AI Art Share Card] Failed to generate share card');
     }
   }
 });

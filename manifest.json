@@ -1,14 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Chimer Share",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Generate beautiful share cards for AI-generated images with prompts and creation process",
   "permissions": [
     "activeTab",
     "contextMenus",
     "clipboardWrite",
     "scripting",
-    "notifications",
     "downloads"
   ],
   "host_permissions": [

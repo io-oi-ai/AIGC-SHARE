@@ -338,8 +338,23 @@ class PreviewController {
     // 隐藏占位符
     document.getElementById('preview-placeholder').style.display = 'none';
     
+    // 智能选择模板
+    const smartTemplate = this.selectSmartTemplate();
+    
     // 生成卡片
-    await this.cardGenerator.generateCard(this.cardData, this.currentTemplate);
+    await this.cardGenerator.generateCard(this.cardData, smartTemplate);
+  }
+
+  // 智能选择模板
+  selectSmartTemplate() {
+    // 如果有2张参考图，使用Gemini双参考图模板
+    if (this.cardData.referenceImages && this.cardData.referenceImages.length === 2) {
+      console.log('[Chimer Share] Using geminiDualRef template for 2 reference images');
+      return 'geminiDualRef';
+    }
+    
+    // 否则使用当前选择的模板
+    return this.currentTemplate;
   }
 
   // 复制卡片

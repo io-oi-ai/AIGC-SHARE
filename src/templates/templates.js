@@ -464,6 +464,365 @@ window.CardTemplates = {
       
       ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
     }
+  },
+  
+  // Gemini双参考图模板
+  geminiDualRef: {
+    async render(ctx, canvas, data) {
+      const width = 1200;
+      const height = 675;
+      canvas.width = width;
+      canvas.height = height;
+      
+      // 背景
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+      
+      // 边框
+      ctx.strokeStyle = '#AF94FE';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0, 0, width, height);
+      
+      // 主容器布局 (19px padding from border)
+      const mainX = 19;
+      const mainY = 25;
+      const mainWidth = 1162;
+      const mainHeight = 625;
+      
+      // 左侧内容区域 (383px width)
+      await this.drawLeftContent(ctx, mainX, mainY, 383, mainHeight, data);
+      
+      // 右侧图片区域 (679px width, gap 100px)
+      const rightX = mainX + 383 + 100;
+      await this.drawRightImages(ctx, rightX, mainY, 679, mainHeight, data);
+    },
+    
+    // 绘制左侧内容
+    async drawLeftContent(ctx, x, y, width, height, data) {
+      // Gemini logo区域 (40px height)
+      await this.drawGeminiHeader(ctx, x, y, width);
+      
+      // 提示词卡片区域 (473px height, gap 26px from header)
+      const promptY = y + 40 + 26;
+      await this.drawPromptCard(ctx, x, promptY, width, 473, data);
+      
+      // 底部品牌标识 (固定在底部，134px width, 31px height)
+      const brandY = y + height - 31;
+      const brandX = x + (width - 134) / 2; // 居中
+      await this.drawBrandTag(ctx, brandX, brandY);
+    },
+    
+    // 绘制Gemini头部
+    async drawGeminiHeader(ctx, x, y, width) {
+      // Logo容器 (40px x 40px)
+      const logoSize = 40;
+      const logoX = x;
+      const logoY = y;
+      
+      // Logo背景
+      ctx.fillStyle = '#F8F9FA';
+      ctx.fillRect(logoX, logoY, logoSize, logoSize);
+      
+      // Gemini图标 (32px x 32px，4px padding)
+      const iconSize = 32;
+      const iconX = logoX + 4;
+      const iconY = logoY + 4;
+      
+      // 绘制Gemini渐变图标
+      const gradient = ctx.createLinearGradient(iconX, iconY, iconX + iconSize, iconY + iconSize);
+      gradient.addColorStop(0, '#217BFE');
+      gradient.addColorStop(0.3, '#078EFB');
+      gradient.addColorStop(0.6, '#A190FF');
+      gradient.addColorStop(1, '#BD99FE');
+      
+      ctx.fillStyle = gradient;
+      ctx.fillRect(iconX, iconY, iconSize, iconSize);
+      
+      // Google Gemini文字 (17px gap from logo)
+      const textX = logoX + logoSize + 17;
+      const textY = logoY + 29; // 垂直居中
+      
+      ctx.fillStyle = '#000000';
+      ctx.font = '600 24px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Google Gemini', textX, textY);
+    },
+    
+    // 绘制提示词卡片
+    async drawPromptCard(ctx, x, y, width, height, data) {
+      // 卡片背景
+      ctx.fillStyle = '#F8F9FA';
+      ctx.fillRect(x, y, width, height);
+      
+      // 内容区域 (10px padding)
+      const contentX = x + 10;
+      const contentY = y + 10;
+      const contentWidth = width - 20;
+      const contentHeight = height - 20;
+      
+      // Prompt标题
+      ctx.fillStyle = '#000000';
+      ctx.font = '600 16px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('Prompt：', contentX, contentY + 21);
+      
+      // 提示词内容 (6px gap from title)
+      const promptY = contentY + 21 + 6;
+      const promptText = data.prompt || 'No prompt available';
+      
+      ctx.fillStyle = '#000000';
+      ctx.font = '400 16px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      
+      // 文本换行处理
+      const lines = this.wrapTextAdvanced(ctx, promptText, contentWidth, 16);
+      const maxLines = Math.floor((contentHeight - 27) / 19); // 每行19px高度
+      
+      lines.slice(0, maxLines).forEach((line, index) => {
+        ctx.fillText(line, contentX, promptY + index * 19);
+      });
+    },
+    
+    // 绘制品牌标签
+    async drawBrandTag(ctx, x, y) {
+      const tagWidth = 134;
+      const tagHeight = 31;
+      
+      // 背景
+      ctx.fillStyle = '#F8F9FA';
+      ctx.fillRect(x, y, tagWidth, tagHeight);
+      
+      // 边框
+      ctx.strokeStyle = '#BD99FE';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, tagWidth, tagHeight);
+      
+      // 文字
+      const textY = y + tagHeight / 2 + 6; // 垂直居中
+      ctx.fillStyle = '#000000';
+      ctx.font = '600 16px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('creamoda.ai', x + tagWidth / 2, textY);
+    },
+    
+    // 绘制右侧图片区域
+    async drawRightImages(ctx, x, y, width, height, data) {
+      // 参考图区域：左侧双图 (213px width, 4px gap between images)
+      const refWidth = 213;
+      const refGap = 4;
+      const singleRefHeight = (height - refGap) / 2; // 每张参考图的高度
+      
+      await this.drawReferenceImages(ctx, x, y, refWidth, singleRefHeight, refGap, data);
+      
+      // 箭头 (32px width, 11px height, 在参考图区域右侧)
+      const arrowX = x + refWidth + 20;
+      const arrowY = y + height / 2 - 5.5; // 垂直居中
+      this.drawArrow(ctx, arrowX, arrowY);
+      
+      // 生成图区域：右侧大图 (426px width)
+      const genX = arrowX + 32 + 20; // 箭头后20px间距
+      const genWidth = 426;
+      
+      await this.drawGeneratedImage(ctx, genX, y, genWidth, height, data);
+    },
+    
+    // 绘制参考图片
+    async drawReferenceImages(ctx, x, y, width, singleHeight, gap, data) {
+      const refImages = data.referenceImages || [];
+      
+      console.log('[Chimer Share] Drawing reference images:', refImages.length);
+      
+      // 第一张参考图
+      if (refImages.length > 0) {
+        console.log('[Chimer Share] Drawing first reference image');
+        await this.drawReferenceImageFrame(ctx, x, y, width, singleHeight, refImages[0], '参考图1');
+      } else {
+        this.drawPlaceholder(ctx, x, y, width, singleHeight, '参考图1');
+      }
+      
+      // 第二张参考图
+      const secondY = y + singleHeight + gap;
+      if (refImages.length > 1) {
+        console.log('[Chimer Share] Drawing second reference image');
+        await this.drawReferenceImageFrame(ctx, x, secondY, width, singleHeight, refImages[1], '参考图2');
+      } else {
+        this.drawPlaceholder(ctx, x, secondY, width, singleHeight, '参考图2');
+      }
+    },
+    
+    // 绘制单个参考图框架
+    async drawReferenceImageFrame(ctx, x, y, width, height, imageData, label) {
+      try {
+        const img = await this.loadImage(imageData.src);
+        
+        // 使用圆角裁剪
+        ctx.save();
+        this.roundedRect(ctx, x, y, width, height, 12);
+        ctx.clip();
+        
+        // 绘制图片 (cover模式，保持比例填充)
+        this.drawImageCover(ctx, img, x, y, width, height);
+        ctx.restore();
+        
+        // 绘制圆角边框
+        ctx.strokeStyle = '#E0E0E0';
+        ctx.lineWidth = 1;
+        this.roundedRect(ctx, x, y, width, height, 12);
+        ctx.stroke();
+        
+      } catch (error) {
+        console.warn('Failed to load reference image:', error);
+        this.drawPlaceholder(ctx, x, y, width, height, label);
+      }
+    },
+    
+    // 绘制生成图片 - 保持与参考图相同高度
+    async drawGeneratedImage(ctx, x, y, width, height, data) {
+      const genImages = data.images || data.generatedImages || [];
+      
+      if (genImages.length > 0) {
+        try {
+          const img = await this.loadImage(genImages[0].src);
+          
+          // 使用圆角裁剪
+          ctx.save();
+          this.roundedRect(ctx, x, y, width, height, 12);
+          ctx.clip();
+          
+          // 使用cover模式保持与参考图一致的显示方式
+          this.drawImageCover(ctx, img, x, y, width, height);
+          ctx.restore();
+          
+          // 绘制圆角边框
+          ctx.strokeStyle = '#E0E0E0';
+          ctx.lineWidth = 1;
+          this.roundedRect(ctx, x, y, width, height, 12);
+          ctx.stroke();
+          
+        } catch (error) {
+          console.warn('Failed to load generated image:', error);
+          this.drawPlaceholder(ctx, x, y, width, height, '生成图');
+        }
+      } else {
+        this.drawPlaceholder(ctx, x, y, width, height, '生成图');
+      }
+    },
+    
+    // 创建圆角矩形路径
+    roundedRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    },
+    
+    // 绘制箭头
+    drawArrow(ctx, x, y) {
+      ctx.fillStyle = '#666666';
+      ctx.beginPath();
+      ctx.moveTo(x, y + 5.5);
+      ctx.lineTo(x + 25, y + 5.5);
+      ctx.lineTo(x + 20, y);
+      ctx.lineTo(x + 32, y + 5.5);
+      ctx.lineTo(x + 20, y + 11);
+      ctx.lineTo(x + 25, y + 5.5);
+      ctx.fill();
+    },
+    
+    // 绘制占位符
+    drawPlaceholder(ctx, x, y, width, height, text) {
+      // 使用圆角裁剪
+      ctx.save();
+      this.roundedRect(ctx, x, y, width, height, 12);
+      ctx.clip();
+      
+      // 背景
+      ctx.fillStyle = '#D9D9D9';
+      ctx.fillRect(x, y, width, height);
+      
+      // 文字
+      ctx.fillStyle = '#666666';
+      ctx.font = '400 24px Inter, -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, x + width / 2, y + height / 2 + 8);
+      
+      ctx.restore();
+      
+      // 绘制圆角边框
+      ctx.strokeStyle = '#E0E0E0';
+      ctx.lineWidth = 1;
+      this.roundedRect(ctx, x, y, width, height, 12);
+      ctx.stroke();
+    },
+    
+    // 高级文本换行
+    wrapTextAdvanced(ctx, text, maxWidth, fontSize) {
+      const words = text.split(/\s+/);
+      const lines = [];
+      let currentLine = '';
+      
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        const testLine = currentLine + (currentLine ? ' ' : '') + word;
+        const metrics = ctx.measureText(testLine);
+        
+        if (metrics.width <= maxWidth || !currentLine) {
+          currentLine = testLine;
+        } else {
+          if (currentLine) {
+            lines.push(currentLine);
+            currentLine = word;
+          } else {
+            lines.push(word);
+            currentLine = '';
+          }
+        }
+      }
+      
+      if (currentLine) {
+        lines.push(currentLine);
+      }
+      
+      return lines;
+    },
+    
+    // 工具函数
+    loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    },
+    
+    drawImageCover(ctx, img, x, y, width, height) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = width / height;
+      
+      let drawWidth, drawHeight, drawX, drawY;
+      
+      if (imgRatio > boxRatio) {
+        drawHeight = height;
+        drawWidth = drawHeight * imgRatio;
+        drawX = x + (width - drawWidth) / 2;
+        drawY = y;
+      } else {
+        drawWidth = width;
+        drawHeight = drawWidth / imgRatio;
+        drawX = x;
+        drawY = y + (height - drawHeight) / 2;
+      }
+      
+      ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+    }
   }
 };
 
@@ -508,20 +867,22 @@ window.TemplateEngine = {
       platform: data.platform || 'unknown',
       timestamp: data.timestamp || Date.now(),
       referenceImages: [],
+      images: [],  // 保持与模板一致的命名
       generatedImages: []
     };
     
-    // 处理图片数据
+    // 处理生成的图片数据
     if (data.images && Array.isArray(data.images)) {
-      // 如果有分类的图片数据
-      processed.generatedImages = data.images.map(img => ({
+      processed.images = data.images.map(img => ({
         src: img.src,
         alt: img.alt || '',
         width: img.width || 0,
         height: img.height || 0
       }));
+      processed.generatedImages = processed.images; // 同时保留两个名称
     }
     
+    // 处理参考图片数据
     if (data.referenceImages && Array.isArray(data.referenceImages)) {
       processed.referenceImages = data.referenceImages.map(img => ({
         src: img.src,
@@ -530,6 +891,11 @@ window.TemplateEngine = {
         height: img.height || 0
       }));
     }
+    
+    console.log('[TemplateEngine] Processed data:', {
+      referenceImages: processed.referenceImages.length,
+      generatedImages: processed.images.length
+    });
     
     return processed;
   }

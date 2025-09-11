@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试双参考图模板</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        #canvas {
+            border: 1px solid #ddd;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 100%;
+            display: block;
+            margin: 20px auto;
+        }
+        button {
+            padding: 10px 20px;
+            background: #AF94FE;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            background: #BD99FE;
+        }
+        .status {
+            padding: 10px;
+            background: #fff;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chimer Share - 双参考图模板测试</h1>
+    
+    <div class="status" id="status">准备就绪</div>
+    
+    <button onclick="testTemplate()">测试双参考图模板</button>
+    <button onclick="testMinimalTemplate()">测试默认模板</button>
+    
+    <canvas id="canvas"></canvas>
+    
+    <script src="src/templates/templates.js"></script>
+    <script>
+        function updateStatus(message, isError = false) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.style.color = isError ? 'red' : 'green';
+            console.log(message);
+        }
+        
+        async function testTemplate() {
+            updateStatus('正在生成双参考图模板...');
+            
+            // 测试数据
+            const testData = {
+                prompt: "Transform the person in the photo into an action figure, styled after CHARACTER_NAME from SOURCE/CONTEXT. Next to the figure, display the accessories including ITEM_1, ITEM_2, and ITEM_3. On the top of the toy box, write BOX_LABEL_TOP, and underneath it, BOX_LABEL_BOTTOM. Place the box in a BACKGROUND_SETTING environment. Visualize this in a highly realistic way with attention to fine details.",
+                platform: 'chatgpt',
+                referenceImages: [
+                    {
+                        src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2U4ZThmYSIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZm9udC1zaXplPSIyNHB4IiBmaWxsPSIjNjY2Ij7lj4LogIMxPC90ZXh0Pgo8L3N2Zz4=',
+                        alt: '参考图片1'
+                    },
+                    {
+                        src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2ZmZThlOCIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZm9udC1zaXplPSIyNHB4IiBmaWxsPSIjNjY2Ij7lj4LogIMY','
+                        alt: '参考图片2'
+                    }
+                ],
+                images: [
+                    {
+                        src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iI2U4ZjVlOSIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZm9udC1zaXplPSIzMHB4IiBmaWxsPSIjNGNhZjUwIj7nlJ/miJDlm748L3RleHQ+Cjwvc3ZnPg==',
+                        alt: '生成的图片'
+                    }
+                ],
+                timestamp: Date.now()
+            };
+            
+            try {
+                const canvas = document.getElementById('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                if (window.CardTemplates && window.CardTemplates.geminiDualRef) {
+                    await window.CardTemplates.geminiDualRef.render(ctx, canvas, testData);
+                    updateStatus('✅ 双参考图模板生成成功！');
+                } else {
+                    updateStatus('❌ 模板未找到', true);
+                }
+            } catch (error) {
+                updateStatus('❌ 错误: ' + error.message, true);
+                console.error(error);
+            }
+        }
+        
+        async function testMinimalTemplate() {
+            updateStatus('正在生成默认模板...');
+            
+            const testData = {
+                prompt: "A simple test prompt for minimal template",
+                platform: 'chatgpt',
+                referenceImages: [
+                    {
+                        src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjQwMCIgZmlsbD0iI2U4ZThmYSIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZm9udC1zaXplPSIyNHB4IiBmaWxsPSIjNjY2Ij7lj4LogIMPC90ZXh0Pgo8L3N2Zz4=',
+                        alt: '参考图片'
+                    }
+                ],
+                images: [
+                    {
+                        src: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAwIiBoZWlnaHQ9IjYwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB3aWR0aD0iNjAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iI2U4ZjVlOSIvPgogIDx0ZXh0IHg9IjUwJSIgeT0iNTAlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSIgZm9udC1zaXplPSIzMHB4IiBmaWxsPSIjNGNhZjUwIj7nlJ/miJDlm748L3RleHQ+Cjwvc3ZnPg==',
+                        alt: '生成的图片'
+                    }
+                ],
+                timestamp: Date.now()
+            };
+            
+            try {
+                const canvas = document.getElementById('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                if (window.CardTemplates && window.CardTemplates.minimal) {
+                    await window.CardTemplates.minimal.render(ctx, canvas, testData);
+                    updateStatus('✅ 默认模板生成成功！');
+                } else {
+                    updateStatus('❌ 模板未找到', true);
+                }
+            } catch (error) {
+                updateStatus('❌ 错误: ' + error.message, true);
+                console.error(error);
+            }
+        }
+        
+        // 页面加载后检查模板系统
+        window.onload = function() {
+            if (window.CardTemplates) {
+                const templates = Object.keys(window.CardTemplates);
+                updateStatus(`✅ 模板系统已加载，可用模板: ${templates.join(', ')}`);
+            } else {
+                updateStatus('❌ 模板系统未加载', true);
+            }
+        };
+    </script>
+</body>
+</html>

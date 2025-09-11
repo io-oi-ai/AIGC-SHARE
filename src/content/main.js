@@ -2611,9 +2611,21 @@ class PreviewManager {
         console.log('[Chimer Share] html2canvas loaded:', typeof html2canvas !== 'undefined');
       }
       
-      // 直接使用内联模板引擎
-      console.log('[Chimer Share] Using inline template engine...');
-      const canvas = await this.generateCardWithInlineTemplate(data);
+      // 加载模板系统
+      await this.loadTemplateSystem();
+      
+      // 智能选择模板
+      let templateName = 'minimal'; // 默认模板
+      
+      // 如果有2个参考图，使用双参考图模板
+      if (data.referenceImages && data.referenceImages.length === 2) {
+        templateName = 'geminiDualRef';
+        console.log('[Chimer Share] Using geminiDualRef template for 2 reference images');
+      }
+      
+      // 使用模板系统生成卡片
+      console.log('[Chimer Share] Using template:', templateName);
+      const canvas = await this.generateCardWithTemplate(data, templateName);
       
       // 显示生成的卡片
       const container = document.getElementById('direct-canvas-container');
@@ -3169,14 +3181,18 @@ class PreviewManager {
       // 备用：直接加载
       this.tryDirectImageLoad(src, resolve, resolved);
       
-      // 超时处理
+      // 超时处理 - 增加到30秒，针对ChatGPT的backend-api
       setTimeout(() => {
         if (!resolved) {
-          console.log('[Chimer Share] Image load timeout, using placeholder');
+          console.log('[Chimer Share] Image load timeout, using placeholder for:', src);
           resolved = true;
+          // 对于ChatGPT的参考图，尝试提取原始URL
+          if (src.includes('backend-api/estuary')) {
+            console.log('[Chimer Share] Attempting to extract original URL from ChatGPT backend-api');
+          }
           resolve(self.createImagePlaceholder(src));
         }
-      }, 10000);
+      }, 30000); // 增加到30秒超时
     });
   }
   
@@ -3496,6 +3512,53 @@ class PreviewManager {
       script.src = src;
       document.head.appendChild(script);
     });
+  }
+  
+  // 加载模板系统
+  async loadTemplateSystem() {
+    if (typeof window.CardTemplates !== 'undefined') {
+      console.log('[Chimer Share] Template system already loaded');
+      return;
+    }
+    
+    try {
+      const templatesUrl = chrome.runtime.getURL('src/templates/templates.js');
+      console.log('[Chimer Share] Loading template system from:', templatesUrl);
+      await this.loadScript(templatesUrl);
+      console.log('[Chimer Share] Template system loaded:', typeof window.CardTemplates !== 'undefined');
+    } catch (error) {
+      console.error('[Chimer Share] Failed to load template system:', error);
+      throw error;
+    }
+  }
+  
+  // 使用模板生成卡片
+  async generateCardWithTemplate(data, templateName) {
+    if (!window.CardTemplates || !window.CardTemplates[templateName]) {
+      console.error('[Chimer Share] Template not found:', templateName);
+      // 如果模板不存在，回退到内联模板
+      return await this.generateCardWithInlineTemplate(data);
+    }
+    
+    try {
+      // 创建画布
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      // 获取模板
+      const template = window.CardTemplates[templateName];
+      
+      // 渲染模板
+      await template.render(ctx, canvas, data);
+      
+      console.log('[Chimer Share] Card generated with template:', templateName);
+      return canvas;
+      
+    } catch (error) {
+      console.error('[Chimer Share] Template rendering failed:', error);
+      // 回退到内联模板
+      return await this.generateCardWithInlineTemplate(data);
+    }
   }
 
   // 清理
