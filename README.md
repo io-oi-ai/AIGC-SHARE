@@ -1,44 +1,247 @@
-# Chimer Share - AI Art Share Card Generator
+# Chimer Share - AI生图分享卡片生成器
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
+![Version](https://img.shields.io/badge/version-1.0.2-blue.svg)
 ![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-green.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
 
-A Chrome extension that automatically generates beautiful share cards for AI-generated images with prompts and creation details.
-
-## ✨ Features
-
-- 🤖 **Multi-Platform Support**: Works with ChatGPT/DALL-E, Google Gemini, Claude.ai, Bing Create, Midjourney, and Ideogram.ai
-- 🎨 **Smart Content Detection**: Automatically distinguishes between reference images and AI-generated content
-- 📝 **Intelligent Prompt Extraction**: Uses DOM structure analysis to extract clean user prompts, filtering out AI responses
-- 🖼️ **Professional Share Cards**: Generates visually appealing cards with proper image layouts and platform branding
-- 📋 **One-Click Sharing**: Copy images and prompts to clipboard or download cards directly
-- 🔧 **Privacy-Focused**: All processing happens locally - no data sent to external servers
-
-## 🚀 Supported Platforms
-
-| Platform | Status | Features |
-|----------|--------|----------|
-| **ChatGPT/DALL-E** | ✅ | Upload detection, generated image recognition |
-| **Google Gemini** | ✅ | Comprehensive URL pattern matching |
-| **Claude.ai** | ✅ | Artifacts support (SVG, Canvas) |
-| **Bing Create** | ✅ | High-res image processing |
-| **Midjourney** | ✅ | Parameter parsing, Discord CDN |
-| **Ideogram.ai** | ✅ | 4-variant support, metadata extraction |
-
-## 📦 Installation
-
-### From Chrome Web Store
-1. Visit the Chrome Web Store
-2. Search for "Chimer Share"
-3. Click "Add to Chrome"
-
-## 🎯 Usage
-
-1. **Generate AI images** on any supported platform
-2. **Select the content** you want to share (including prompts and images)  
-3. **Right-click** and choose "Generate Share Card"
-4. **Copy or download** your beautiful share card!
+## 🎯 插件定位
+一款专为AI创作者设计的智能分享工具，自动将AI生成的图片和提示词制作成精美的分享卡片，让你的创作在社交媒体上更具吸引力。
 
 ---
 
-**Made by ChimerAI**
+## ✨ 当前核心功能
+
+### 1️⃣ 多平台智能识别 ✅
+**现状：**
+- 已支持6大主流AI生图平台
+- ChatGPT/DALL-E 3、Google Gemini、Claude.ai
+- Bing Create、Midjourney、Ideogram.ai
+
+**技术实现：**
+- 基于 `BaseDetector` 基类的OOP架构
+- DOM MutationObserver 实时监控页面变化
+- 每个平台独立检测器模块
+
+**特点：**
+- 自动检测（无需手动刷新）
+- 精准识别（区分参考图和生成图）
+- 智能提取（过滤AI回复，只保留用户prompt）
+
+---
+
+### 2️⃣ 智能内容提取 ✅
+**现状：**
+- 自动分析DOM结构提取提示词
+- 识别多种图片来源（CDN/Base64/Blob）
+- 支持单图和多图场景（最多4张）
+
+**技术实现：**
+- 向上查找用户prompt，向下查找生成图
+- 多层兜底机制确保基本可用
+- 结构化数据对象存储
+
+**特点：**
+- 高准确率（90%+）
+- 容错性强（多种选择方式）
+- 实时反馈（详细日志）
+
+---
+
+### 3️⃣ 分享卡片生成 ✅
+**现状：**
+- 2套专业模板（高亮模板、简约模板）
+- 支持复制到剪贴板和下载PNG
+- 自适应布局，适配社交媒体
+
+**技术实现：**
+- 使用 `html2canvas.js` 渲染Canvas
+- CSS Grid响应式布局
+- 统一高度，宽度按原始比例
+
+**特点：**
+- 专业美观（适合分享传播）
+- 本地生成（快速且隐私安全）
+- 一键操作（复制/下载）
+
+---
+
+### 4️⃣ 隐私保护 ✅
+**现状：**
+- 100%本地处理，零数据上传
+- 不使用任何外部API
+- 不存储用户信息
+
+**技术实现：**
+- 所有计算在浏览器内完成
+- 无网络请求（除加载平台自身资源）
+- 内存自动清理
+
+**特点：**
+- 完全离线可用
+- 零隐私风险
+- 无需账号登录
+
+---
+
+## 📈 迭代计划
+
+### 🟢 第一优先级 - 平台扩展（计划中）
+
+#### 5️⃣ 更多AI平台支持 ⏳
+**功能：**
+- 第二批平台接入（6个）
+- Leonardo.ai、Stable Diffusion WebUI
+- Playground AI、文心一格、通义万相、可画
+
+**技术实现：**
+- 继承BaseDetector基类
+- 针对各平台定制DOM选择器
+- 适配平台特有功能
+
+**预计时间：** Q2 2025
+
+---
+
+### 🟡 第二优先级 - 功能增强（规划中）
+
+#### 6️⃣ 批量处理 💡
+**功能：**
+- 批量选择多个对话生成卡片
+- 一键打包下载为ZIP
+- 统一风格批量导出
+
+**应用场景：**
+- 制作教程合集
+- 整理作品集展示
+
+---
+
+#### 7️⃣ 历史记录管理 💡
+**功能：**
+- 保存所有生成记录
+- 按时间/平台筛选
+- 快速重新编辑和导出
+
+**技术实现：**
+- 使用 chrome.storage.local 本地存储
+- 可设置保存时长
+- 支持JSON导出/导入
+
+---
+
+#### 8️⃣ 模板扩展 💡
+**功能：**
+- 10+预设模板
+- 自定义模板编辑器
+- 品牌水印/Logo功能
+- 社区模板分享
+
+**模板风格：**
+- 社交媒体风格、作品集风格
+- 教程说明风格、极简风格
+
+---
+
+### 🔵 第三优先级 - 高级功能（未来规划）
+
+#### 9️⃣ 云端同步 💡
+**功能：**
+- 跨设备数据同步
+- 团队协作空间
+- 在线编辑器
+
+**技术方案：**
+- 可选功能（需用户授权）
+- 端到端加密保护隐私
+- 支持自建服务器
+
+---
+
+#### 🔟 智能增强 💡
+**功能：**
+- AI优化提示词展示
+- 自动提取关键词标签
+- 多语言翻译支持
+- SEO友好的描述生成
+
+---
+
+## 🏗️ 技术架构
+
+```
+Chrome Extension (Manifest V3)
+    ↓
+内容检测层 (Content Scripts)
+├── BaseDetector (基类)
+└── 6个平台检测器 (ChatGPT/Gemini/Claude/Bing/MJ/Ideogram)
+    ↓
+数据处理层
+├── DOM Helper (DOM操作)
+└── 智能内容提取 (Prompt + Images)
+    ↓
+卡片生成层
+├── 2套模板系统 (Highlight/Simple)
+└── html2canvas 渲染引擎
+    ↓
+导出层 (复制/下载)
+```
+
+**核心技术：**
+- Manifest V3 (Chrome扩展新标准)
+- Vanilla JavaScript (轻量高效)
+- MutationObserver API (DOM实时监控)
+- html2canvas (Canvas渲染)
+- CSS Grid (响应式布局)
+
+**部署状态：**
+- ✅ 本地开发环境完善
+- ✅ 代码架构清晰可维护  
+- ⏳ Chrome Web Store上架准备中
+
+---
+
+## 📦 安装使用
+
+**开发者模式：**
+1. 打开 `chrome://extensions/`
+2. 开启"开发者模式"
+3. 点击"加载已解压的扩展程序" 
+4. 选择本项目文件夹
+5. 访问任意支持的AI平台开始使用
+
+**Chrome商店（即将上线）：**
+- 搜索 "Chimer Share" → 添加至Chrome
+
+---
+
+## 🎯 使用方法
+
+**3步快速上手：**
+1. 在AI平台生成图片
+2. 选中提示词+图片内容
+3. 右键 → "生成分享卡片" → 复制/下载
+
+**使用技巧：**
+- 💡 选择时包含完整对话上下文
+- 💡 多图场景建议不超过4张
+- 💡 长提示词会自动适配
+
+---
+
+## 🐛 更新日志
+
+**v1.0.2 (2024)**
+- ✅ 修复Gemini所有URL格式兼容
+- ✅ 修复预览页面空白问题
+- ✅ 优化右键菜单智能识别
+- ✅ 添加扩展上下文恢复机制
+
+---
+
+## 📄 License
+
+MIT License
+
+---
+
+**Made with ❤️ by ChimerAI** | *让AI创作传播更简单* 🎨

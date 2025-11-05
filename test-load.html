@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试模板加载</title>
+</head>
+<body>
+    <h1>测试模板加载</h1>
+    <div id="status"></div>
+    
+    <script>
+        // 直接加载templates.js
+        const script = document.createElement('script');
+        script.src = 'src/templates/templates.js';
+        script.onload = function() {
+            const status = document.getElementById('status');
+            if (window.CardTemplates) {
+                const templates = Object.keys(window.CardTemplates);
+                status.innerHTML = `
+                    <p style="color: green;">✅ 模板加载成功!</p>
+                    <p>可用模板: ${templates.join(', ')}</p>
+                `;
+                console.log('CardTemplates:', window.CardTemplates);
+            } else {
+                status.innerHTML = '<p style="color: red;">❌ 模板加载失败</p>';
+            }
+        };
+        script.onerror = function() {
+            document.getElementById('status').innerHTML = '<p style="color: red;">❌ 脚本加载错误</p>';
+        };
+        document.head.appendChild(script);
+    </script>
+</body>
+</html>

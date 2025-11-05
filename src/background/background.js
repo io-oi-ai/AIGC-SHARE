@@ -4,7 +4,7 @@
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: "ai-share-card",
-    title: "生成分享卡片",
+    title: "Generate Share Card",
     contexts: ["image", "selection"]
   });
 });
